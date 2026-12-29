@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-30, local time in India
 
-**Last completed milestone** — [1.6, deterministic baselines](../ROADMAP.md#phase-1--engineering-foundations)
+**Last completed milestone** — [1.7, benchmark reporting](../ROADMAP.md#phase-1--engineering-foundations)
 
-**Status** — Five deterministic families and their combined solver have been
-benchmarked. Milestone 1.7 has not started.
+**Status** — Phase 1 checks passed. Benchmark reports reproduce the recorded
+baseline scores on both training partitions. Phase 2 has not started.
 
 ## Verified starting point
 
@@ -212,6 +212,34 @@ and limits distinct predictions independently for each input.
   the unchanged Milestone 1.4 manifest. There were no execution failures,
   validation-driven rule changes or accesses to official evaluation tasks.
 
+## Milestone 1.7 — Benchmark reporting — 2026-12-30
+
+- Added [schema 1 JSON and Markdown reports](../src/axiom/evaluation/reporting.py)
+  and [comparisons](../src/axiom/evaluation/comparison.py). The evaluator counts
+  valid candidates separately from correct matches. Reports reuse the verified
+  split metadata and include Git status, configuration and resource totals.
+- Verified the [reference](../benchmarks/references/milestone_1_6.json) against
+  all 36 [original rows](BASELINES.md), including every printed latency.
+  Unrecorded run metadata remains unknown. The reference has less detailed CPU
+  and OS information, so latency differences are descriptive only.
+- Ran the [report commands](../README.md#save-and-compare-benchmark-reports)
+  and compared a third run against the second. All three shared one experiment
+  ID and had distinct run IDs. Both comparisons showed zero percentage point
+  changes across all 36 configurations. No official evaluation files were used.
+- All 154 tests passed with `python -m pytest -q -W error`. Dependency checks
+  passed. The [reporting](../tests/test_reporting.py) and
+  [comparison](../tests/test_comparison.py) tests cover missing measurements,
+  incompatible budgets, timing warnings, answer isolation and overwrite protection.
+
+Combined solver at k = 1 from the comparison with Milestone 1.6, run
+`20261229T190753Z-ea8613f5414c` on a dirty checkout during implementation.
+CPU time covers the evaluation process, including loading and scoring.
+
+| Split | Solved and covered | Abstained | Failures | Valid candidates | Median solver call | Evaluation CPU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development | 8/320 (2.50%) | 312/320 (97.50%) | 0 | 8 | 34.85 µs | 109.375 ms |
+| Internal validation | 3/80 (3.75%) | 77/80 (96.25%) | 0 | 3 | 35.35 µs | 46.875 ms |
+
 ## Implementation and experimental status
 
 No perception module, DSL, search engine, neural model, LLM integration,
@@ -221,14 +249,15 @@ or frontend has been implemented.
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
 
-Baseline accuracy and latency are recorded. Compute usage and cost remain unmeasured.
+Baseline accuracy, latency, candidate counts and evaluation process CPU time
+are recorded. Solver-only CPU time, peak memory and cost remain unmeasured.
 Accuracy-versus-compute and accuracy-versus-cost curves,
 calibration and abstention studies, ablations and failure analysis are planned
 under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**1.7 — Benchmark reporting** is pending separate approval.
+**Phase 2 — Object-centric perception** awaits a separate plan and approval.
 
 ## Future entries
 

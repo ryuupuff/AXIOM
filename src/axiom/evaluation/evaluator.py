@@ -97,10 +97,10 @@ def evaluate(
             guesses, elapsed, issue = _timed_invoke(solver, record.task, k, timeout_s)
 
         if issue is None:
-            matches, issue = _score(guesses, expected, k)
+            result = _score(guesses, expected, k, task_id=task_id, latency_ms=elapsed * 1000)
         else:
-            matches = (None,) * len(expected)
-        results.append(TaskResult(task_id, elapsed * 1000, matches, issue))
+            result = TaskResult(task_id, elapsed * 1000, (None,) * len(expected), issue)
+        results.append(result)
     return _summarize(tuple(results), k)
 
 

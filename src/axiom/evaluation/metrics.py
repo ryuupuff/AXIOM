@@ -20,30 +20,37 @@ def _valid_grid(value: object) -> bool:
 
 
 def _score(
-    predictions: object, expected: tuple[Grid, ...], k: int
-) -> tuple[tuple[int | None, ...], Issue | None]:
+    predictions: object, expected: tuple[Grid, ...], k: int, *, task_id: str, latency_ms: float
+) -> TaskResult:
     """Require one list or tuple of candidates per input, in original order."""
     missed = (None,) * len(expected)
     if predictions is None:
-        return missed, "abstained"
+        return TaskResult(task_id, latency_ms, missed, "abstained", (0,) * len(expected), True)
     if type(predictions) not in (tuple, list) or len(predictions) != len(expected):
-        return missed, "invalid_output"
+        return TaskResult(task_id, latency_ms, missed, "invalid_output")
 
     matches: list[int | None] = []
+    counts = []
+    abstained = False
     issue: Issue | None = None
     for guesses, answer in zip(predictions, expected, strict=True):
         if type(guesses) not in (tuple, list) or len(guesses) > k:
-            return missed, "invalid_output"
-        if not guesses and issue is None:
-            issue = "abstained"
+            return TaskResult(task_id, latency_ms, missed, "invalid_output")
+        if not guesses:
+            abstained = True
+            issue = issue or "abstained"
         first = None
+        valid = 0
         for rank, grid in enumerate(guesses, 1):
             if not _valid_grid(grid):
                 issue = "invalid_output"
-            elif first is None and np.array_equal(grid, answer):
+                continue
+            valid += 1
+            if first is None and np.array_equal(grid, answer):
                 first = rank
+        counts.append(valid)
         matches.append(first)
-    return tuple(matches), issue
+    return TaskResult(task_id, latency_ms, tuple(matches), issue, tuple(counts), abstained)
 
 
 def _summarize(results: tuple[TaskResult, ...], k: int) -> EvaluationReport:

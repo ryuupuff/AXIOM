@@ -23,6 +23,12 @@ class TaskResult:
     # One-based first exact match per input. None means no match within budget.
     first_matches: tuple[int | None, ...]
     issue: Issue | None = None
+    valid_candidates: tuple[int, ...] = ()
+    abstained: bool = False
+
+    @property
+    def covered(self) -> bool:
+        return bool(self.valid_candidates) and all(self.valid_candidates)
 
     @property
     def solved(self) -> bool:

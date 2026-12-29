@@ -1,33 +1,42 @@
-"""Print the Milestone 1.6 benchmark as Markdown from the AXIOM root."""
+"""Run the fixed baseline suite, optionally saving and comparing reports."""
 
+import argparse
+import json
 from functools import partial
 from pathlib import Path
+from time import process_time_ns
 
 from axiom.baselines import FAMILIES, solve
-from axiom.evaluation import EvaluationReport, evaluate_split
-
-
-def _rate(count: int, total: int) -> str:
-    return f"{count}/{total} ({count / total:.2%})"
-
-
-def _row(family: str, report: EvaluationReport) -> str:
-    results = report.results
-    total = len(results)
-    ranks = [rank for result in results for rank in result.first_matches]
-    solved = sum(result.solved for result in results)
-    passed = sum(result.passed for result in results)
-    abstained = sum(result.issue == "abstained" for result in results)
-    failures = sum(result.issue not in (None, "abstained") for result in results)
-    return (
-        f"| {family} | {report.k} | {_rate(ranks.count(1), len(ranks))} "
-        f"| {_rate(solved, total)} | {_rate(passed, total)} | {_rate(abstained, total)} "
-        f"| {failures} | {report.mean_latency_ms * 1000:.2f} "
-        f"| {report.median_latency_ms * 1000:.2f} | {report.p95_latency_ms * 1000:.2f} |"
-    )
+from axiom.evaluation import evaluate_split
+from axiom.evaluation.comparison import compare
+from axiom.evaluation.reporting import (
+    configuration, make_report, score_row, summarize, write_report,
+)
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", action="store_true", help="Save JSON and Markdown in runs/")
+    parser.add_argument("--compare", type=Path, help="Compare with a JSON file and save a report")
+    args = parser.parse_args()
+    reference = None
+    if args.compare:
+        try:
+            reference = json.loads(args.compare.read_text(encoding="utf-8"))
+            if not isinstance(reference, dict):
+                raise ValueError("Expected a JSON report object")
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+
+    config = configuration(
+        solver={"name": "deterministic", "priority": list(FAMILIES[:-1]), "random": False},
+        execution={
+            "device": "cpu", "workers": 1, "repetitions": 1, "warmup": 0,
+            "cache": False, "latency_scope": "solver_call",
+        },
+        budgets={"timeout_s": None},
+    ) if args.report or reference is not None else None
+    rows = []
     root = Path("datasets/ARC-AGI")
     for split in ("development", "validation"):
         print(f"### {split.title()}\n")
@@ -36,8 +45,25 @@ def main() -> None:
         for family in FAMILIES:
             solver = partial(solve, family=family)
             for k in (1, 2, 3):
-                print(_row(family, evaluate_split(root, split, solver, k=k)))
+                start = process_time_ns()
+                result = evaluate_split(root, split, solver, k=k)
+                cpu_ns = process_time_ns() - start
+                row = summarize(split, family, result, resources={
+                    "evaluation_cpu_ns": cpu_ns, "peak_ram_bytes": None, "cost_usd": None,
+                })
+                rows.append(row)
+                print(score_row(row, compact=True))
         print()
+    if config is not None:
+        report = make_report(config, rows)
+        if reference is not None:
+            try:
+                report["comparison"] = compare(report, reference)
+            except (KeyError, ValueError, TypeError, AttributeError) as error:
+                parser.error(f"Cannot compare reports: {error}")
+            for warning in report["comparison"]["warnings"]:
+                print(warning)
+        print(f"Saved report in {write_report(report)}")
 
 
 if __name__ == "__main__":

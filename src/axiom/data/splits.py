@@ -38,15 +38,30 @@ def _verify_checkout(root: Path, expected: str) -> None:
         raise ValueError("Training files differ from the dataset Git revision")
 
 
+def _read_manifest() -> dict:
+    text = _MANIFEST.read_text(encoding="utf-8")
+    if hashlib.sha256(text.encode("utf-8")).hexdigest() != _MANIFEST_SHA256:
+        raise ValueError("Split manifest changed. Restore the reviewed file before running.")
+    return json.loads(text)
+
+
+def split_metadata() -> dict[str, str | int]:
+    """Identify the reviewed partitions without copying task data into reports."""
+    manifest = _read_manifest()
+    return {
+        "dataset": manifest["dataset"],
+        "revision": manifest["dataset_revision"],
+        "manifest_sha256": _MANIFEST_SHA256,
+        "split_seed": manifest["seed"],
+    }
+
+
 def _split_files(dataset_root: Path, split: Split) -> dict[str, Path]:
     """Apply the same manifest and checkout checks for inspection and scoring."""
     if split not in ("development", "validation"):
         raise ValueError("Choose 'development' or 'validation'")
 
-    text = _MANIFEST.read_text(encoding="utf-8")
-    if hashlib.sha256(text.encode("utf-8")).hexdigest() != _MANIFEST_SHA256:
-        raise ValueError("Split manifest changed. Restore the reviewed file before running.")
-    manifest = json.loads(text)
+    manifest = _read_manifest()
     files = _training_files(dataset_root)
     _verify_checkout(dataset_root, manifest["dataset_revision"])
     expected_ids = set(manifest["development"]) | set(manifest["validation"])

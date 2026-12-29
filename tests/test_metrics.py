@@ -15,9 +15,9 @@ COLUMN = ROW.T
     [(ROW.copy(), True), (COLUMN, False), (np.array([[1, 3]]), False)],
 )
 def test_shape_and_every_cell_must_match(guess: np.ndarray, correct: bool) -> None:
-    ranks, issue = _score([[guess]], (ROW,), 1)
-    assert (ranks == (1,)) is correct
-    assert issue is None
+    result = _score([[guess]], (ROW,), 1, task_id="a", latency_ms=1)
+    assert (result.first_matches == (1,)) is correct
+    assert result.issue is None and result.covered
 
 
 @pytest.mark.parametrize(
@@ -29,18 +29,22 @@ def test_shape_and_every_cell_must_match(guess: np.ndarray, correct: bool) -> No
     ],
 )
 def test_invalid_grid_consumes_attempt_without_coercion(bad: object) -> None:
-    assert _score([[bad, ROW]], (ROW,), 2) == ((2,), "invalid_output")
+    result = _score([[bad, ROW]], (ROW,), 2, task_id="a", latency_ms=1)
+    assert result.first_matches == (2,) and result.issue == "invalid_output"
+    assert result.covered and result.valid_candidates == (1,)
 
 
 @pytest.mark.parametrize("bad", [[], ROW, [ROW], [[ROW], [COLUMN]], [[ROW, ROW]]])
 def test_malformed_or_over_budget_submission_is_rejected(bad: object) -> None:
-    assert _score(bad, (ROW,), 1) == ((None,), "invalid_output")
+    result = _score(bad, (ROW,), 1, task_id="a", latency_ms=1)
+    assert result.first_matches == (None,) and result.issue == "invalid_output"
+    assert not result.covered
 
 
 def test_partial_abstention_and_first_match_only() -> None:
-    ranks, issue = _score([[ROW, ROW], []], (ROW, COLUMN), 2)
-    assert ranks == (1, None)
-    assert issue == "abstained"
+    result = _score([[ROW, ROW], []], (ROW, COLUMN), 2, task_id="a", latency_ms=1)
+    assert result.first_matches == (1, None)
+    assert result.issue == "abstained" and result.abstained and not result.covered
 
 
 def test_grid_and_task_denominators_and_latency_percentiles() -> None:

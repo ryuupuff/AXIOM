@@ -12,9 +12,9 @@ through adaptive neuro-symbolic reasoning.
 
 ## Development Status
 
-Phase 1 is underway. AXIOM can load, visualize and score ARC-AGI-1 training
-tasks on fixed development and validation partitions. The first deterministic
-baselines use single transformations that fit every demonstration.
+AXIOM can load, visualize and score ARC-AGI-1 training tasks on fixed
+development and validation partitions. Benchmark reports compare deterministic
+baselines that use single transformations fitting every demonstration.
 
 ## Windows development setup
 
@@ -133,6 +133,53 @@ The combined solver solved 8/320 development tasks (2.50%) and 3/80 validation
 tasks (3.75%) on its first attempt. It abstained on all others. Giving it up
 to three attempts produced no additional distinct guesses.
 
+## Save and compare benchmark reports
+
+Run either command from the repository root. Each evaluates the 36 configurations
+above. The second also compares them with [Milestone 1.6](benchmarks/references/milestone_1_6.json).
+
+```powershell
+.\.venv\Scripts\python.exe scripts\benchmark_baselines.py --report
+.\.venv\Scripts\python.exe scripts\benchmark_baselines.py --compare benchmarks\references\milestone_1_6.json
+```
+
+To compare with another run, pass its `results.json` to `--compare`. The script
+prints the new directory under `runs/<experiment_id>/<run_id>/`. Each directory
+contains **results.json** (schema version 1) and **summary.md**. Git ignores
+these local artifacts. Existing runs are never overwritten.
+
+- **Identity** uses a SHA-256 digest of the schema, configuration and ordered
+  split, solver and k combinations. Configuration records the dataset revision,
+  manifest hash, split seed, solver settings, budgets, hardware, execution
+  settings, project Git revision, working tree status and a digest of Python
+  sources in `src/axiom` and `scripts`. Each run gets a UTC timestamp and random
+  suffix. A dirty checkout may require uncommitted files to reproduce.
+- **Scores** include counts, totals and rates. Coverage requires a valid
+  candidate for every input, even if incorrect. Abstention means declining the
+  task or leaving an input empty. An invalid grid can coexist with a valid
+  candidate or a partial abstention, so failures can overlap these counts.
+  Examples identify the first task per issue or miss. Reports omit grids,
+  expected answers and solver exceptions.
+- **Resources** include valid submitted candidates and process CPU nanoseconds
+  for the full evaluation, including loading and scoring. CPU time excludes
+  child processes and can have coarse resolution. Solver latency is separate,
+  in microseconds per task (individual result records use milliseconds).
+  Additional numeric totals with units in their names can be passed to
+  [`summarize`](src/axiom/evaluation/reporting.py) through `resources`.
+  Unmeasured costs and peak memory appear as `null` or a dash.
+- **Comparisons** subtract reference rates in percentage points and latency in
+  microseconds. They require compatible schemas, data, split, totals, k and
+  budgets. Rows match by solver name unless a caller explicitly supplies
+  `reference_solver` to [`compare`](src/axiom/evaluation/comparison.py).
+  Different or incomplete hardware or execution metadata triggers a warning.
+
+The [original tables](docs/BASELINES.md) remain the historical record.
+The reference preserves all 36 rows at published precision. Coverage follows
+from abstentions and zero failures. Unknown run IDs, Git state and per-task
+measurements remain unavailable. The recorded solver blob identifies only
+the solver source. Internal validation uses training tasks and gives no
+evidence of genuinely unseen performance.
+
 ## Evaluate a solver
 
 Use `evaluate_split(root, "development", solver, k=1)` from
@@ -170,8 +217,8 @@ Rates are fractions from 0 to 1. Every task stays in the denominator.
 | `failure_rate` | Fraction of tasks with an invalid submission, solver error or timeout. Ordinary misses and abstentions are excluded from the failure count. |
 | `mean_latency_ms`, `median_latency_ms`, `p95_latency_ms` | Wall time of each solver call, including failed calls. Excludes dataset loading, worker startup and scoring. |
 
-Per-task results include the first matching rank for each input, elapsed time
-and any issue. Invalid grids consume an attempt. A malformed submission or
+Per-task results include first matching ranks, valid candidate counts, elapsed
+time, abstention and any issue. Invalid grids consume an attempt. A malformed submission or
 exceeding the per-input cap invalidates the whole task. Use separate runs for
 each budget and compare solvers at the same `k`.
 
