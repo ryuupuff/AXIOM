@@ -40,22 +40,34 @@ def _parse_labeled_task(record: object) -> LabeledTask:
     return LabeledTask(task, tuple(y for _, y in test))
 
 
-def load_training_tasks(dataset_root: Path) -> dict[str, SolverTask]:
-    """Load data/training under the ARC repository root, in task ID order."""
+def _training_files(dataset_root: Path) -> dict[str, Path]:
+    """Index training files without reading any task contents."""
     training = dataset_root / "data" / "training"
+    if training.resolve() != dataset_root.resolve() / "data" / "training":
+        raise ValueError("Training directory must not redirect to another location")
     if not training.is_dir():
         raise FileNotFoundError(f"Missing ARC training directory: {training}")
 
-    tasks = {}
+    files = {}
     for path in sorted(training.glob("*.json"), key=lambda item: item.stem):
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Expected a regular training file: {path.name}")
-        try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-            tasks[path.stem] = _parse_labeled_task(record).task
-        except ValueError as error:
-            raise ValueError(f"{path.name}: {error}") from error
+        files[path.stem] = path
 
-    if not tasks:
+    if not files:
         raise ValueError(f"No training JSON files found in {training}")
-    return tasks
+    return files
+
+
+def _load_training_file(path: Path) -> SolverTask:
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        return _parse_labeled_task(record).task
+    except ValueError as error:
+        raise ValueError(f"{path.name}: {error}") from error
+
+
+def load_training_tasks(dataset_root: Path) -> dict[str, SolverTask]:
+    """Load the entire training set for inspection. Use load_split for experiments."""
+    files = _training_files(dataset_root)
+    return {key: _load_training_file(path) for key, path in files.items()}

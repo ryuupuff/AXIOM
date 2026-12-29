@@ -13,7 +13,8 @@ through adaptive neuro-symbolic reasoning.
 ## Development Status
 
 Phase 1 is underway. AXIOM can load, validate and visualize ARC-AGI-1 training
-tasks. Solving and scoring are future milestones.
+tasks and select fixed development and validation partitions. Solving and
+scoring are future milestones.
 
 ## Windows development setup
 
@@ -81,6 +82,37 @@ and omits them and optional task names from the returned objects.
 
 Each grid is a read-only, two-dimensional NumPy `uint8` array. Copy it before
 editing. Invalid records raise `ValueError` with the filename and field location.
+
+## Load an experiment split
+
+Use `load_split` for experiments. The [ARC-AGI-1 split manifest](configs/splits/arc_agi_1.json)
+defines the exact task IDs and order. Use **development** (320 tasks) for training
+and exploration and **validation** (80 tasks) for internal comparisons. Keep every
+derived example in its parent task's partition. The explorer can display both
+partitions, so validation results cannot establish performance on unseen data.
+
+Run this check from the AXIOM root with Git on PATH, the editable installation
+and the pinned dataset checkout above.
+
+```powershell
+@'
+from pathlib import Path
+from axiom.data import load_split
+
+root = Path("datasets/ARC-AGI")
+dev = load_split(root, "development")
+val = load_split(root, "validation")
+assert (len(dev), len(val)) == (320, 80)
+assert dev.keys().isdisjoint(val)
+print(len(dev.keys() | val.keys()), "unique training tasks")
+'@ | & .\.venv\Scripts\python.exe -
+```
+
+Each call checks the manifest checksum, dataset Git revision, tracked training
+changes and complete training inventory before parsing the requested partition.
+The loader never writes or regenerates the split. If verification fails, check
+the checkout and manifest against the reviewed versions. A new split requires a
+separately reviewed manifest and an explicit update to the integrity check.
 
 ## Browse the training set
 

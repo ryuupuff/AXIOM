@@ -35,13 +35,19 @@ partition manifest for every experiment. Keep the dataset outside AXIOM's Git hi
 
 | Population | Intended use |
 | --- | --- |
-| Development | Provisional 320 of 400 training tasks for exploration, learning and internal resampling. |
-| Internal validation | Provisional remaining 80 training tasks for model selection and comparison. Repeated use limits the strength of generalization claims. |
+| Development | 320 of 400 training tasks for exploration, learning and internal resampling. |
+| Internal validation | Remaining 80 training tasks for model selection and comparison. Prior access via the explorer and repeated use limit the strength of generalization claims. |
 | Public held-out evaluation | The 400 public evaluation tasks, reserved for a frozen protocol. Public availability means prior exposure, including model pretraining, cannot be ruled out. |
 | Genuinely unseen external evaluation | A separate, independently controlled assessment with documented provenance and exposure controls. No such set is currently established. Report separately and disclose uncertainty about prior exposure. |
 
-Finalize the ratio, seed and partition procedure in Milestone 1.4. Split by task
-identifier before deriving training examples. Keep all examples and derivatives
+The [fixed manifest](../configs/splits/arc_agi_1.json) is the source of truth for
+experiments. Milestone 1.4 shuffled sorted training IDs once with Python 3.11.9
+and `random.Random(42).shuffle`. The first 320 IDs went to development and the
+remaining 80 to validation. Each list was then sorted for iteration. The seed is
+for auditing. Load membership from the manifest before deriving training examples.
+Record the manifest checksum and dataset revision with each run.
+
+Keep all examples and derivatives
 of a task in its partition. Exclude public evaluation tasks from development,
 prompt design, skill extraction, calibration and tuning. If exposure cannot be
 established, describe the evaluation as exposure-unknown.

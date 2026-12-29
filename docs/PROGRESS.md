@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-30, local time in India
 
-**Last completed milestone** — [1.3, grid visualization](../ROADMAP.md#phase-1--engineering-foundations)
+**Last completed milestone** — [1.4, dataset partitioning](../ROADMAP.md#phase-1--engineering-foundations)
 
-**Status** — The interactive explorer can browse all 400 ARC-AGI-1 training
-tasks. Milestone 1.4 has not started.
+**Status** — Development and internal validation partitions verified.
+Milestone 1.5 has not started.
 
 ## Verified starting point
 
@@ -145,13 +145,36 @@ figures on Windows. Interactive window behavior was not tested.
   hidden Windows TkAgg canvas. The [launch command](../README.md#browse-the-training-set)
   opens the interactive window for manual use.
 
+## Milestone 1.4 — Dataset partitioning — 2026-12-30
+
+- Created the [fixed manifest](../configs/splits/arc_agi_1.json) from the 400
+  training IDs at ARC-AGI-1 revision `399030444e0ab0cc8b4e199870fb20b863846f34`.
+  Used Python 3.11.9, seed 42 and the [80/20 procedure](ARCHITECTURE.md#data-and-evaluation-boundaries).
+  Manifest SHA-256 after newline normalization is
+  `b24753c74033f921861b66a85e689d8a716b5cb4c9b760ccd2462c72bf3b0f3d`.
+- Added [split loading](../src/axiom/data/splits.py) and reused the training
+  parser. Repeated loads matched the saved IDs and order. Only the selected
+  partition was parsed. The original dataset and manifest were unchanged.
+- [Automated checks](../tests/test_splits.py) cover reproduction, isolation,
+  missing and modified manifests, checkout drift and incomplete inventories.
+  All 66 tests passed with `python -m pytest -q -W error`. `python -m pip check`
+  passed. Repeat the [real dataset check](../README.md#load-an-experiment-split)
+  to verify 400 unique training tasks, zero overlap and zero omissions.
+
+| Partition | Tasks | Demonstrations | Test inputs |
+| --- | ---: | ---: | ---: |
+| Development | 320 | 1,034 | 331 |
+| Internal validation | 80 | 268 | 85 |
+
+Both partitions were previously browsable. Validation is for internal comparisons.
+No official evaluation files were accessed.
+
 ## Implementation and experimental status
 
 No scoring framework, baseline, perception module, DSL, search
 engine, neural model, LLM integration, adaptive router, trace recorder, backend
 or frontend has been implemented.
 
-The proposed 320/80 task split within training is pending Milestone 1.4.
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
 
@@ -162,7 +185,7 @@ under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**1.4 — Dataset partitioning** is pending separate approval.
+**1.5 — Evaluation framework** is pending separate approval.
 
 ## Future entries
 
