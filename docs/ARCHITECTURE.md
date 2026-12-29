@@ -1,0 +1,273 @@
+# AXIOM provisional architecture
+
+**Status** — Research design only. The engine, benchmarks and application are
+unimplemented. See [progress](PROGRESS.md) for verified facts and the
+[roadmap](../ROADMAP.md) for the order of work.
+
+## Research objective
+
+Can an adaptive neuro-symbolic reasoning system solve unfamiliar ARC-AGI tasks
+as accurately as or more accurately than a conventional LLM-only system while
+using fewer resources? Compare it with fixed symbolic and neural-guided search
+as well, so that the contribution of routing can be measured separately.
+
+Test accuracy at matched budgets and resources consumed at matched accuracy.
+Define the tolerance for comparable accuracy before examining final results.
+A faster run, fewer candidates or a higher demonstration fit alone would not
+establish better generalization. Record neutral and negative results.
+
+## Constraints and scope
+
+- Target Windows, VS Code and Python 3.11.9. The reported laptop has 16 GB RAM
+  and an NVIDIA GeForce RTX 4050 with 6 GB VRAM. Measure usable memory before
+  selecting model size or batch size.
+- Plan work in milestones divisible into sessions of two to three hours.
+  Start with a local Python package and CPU-capable baselines. Introduce
+  dependencies when a milestone requires them.
+- Start with ARC-AGI-1. Defer ARC-AGI-2, persistent skill learning, hosted
+  infrastructure and large training runs until justified by evidence.
+
+## Data and evaluation boundaries
+
+The inspected [ARC-AGI-1 revision](https://github.com/fchollet/ARC-AGI/tree/399030444e0ab0cc8b4e199870fb20b863846f34)
+is `399030444e0ab0cc8b4e199870fb20b863846f34`. Record the full revision and
+partition manifest for every experiment. Keep the dataset outside AXIOM's Git history.
+
+| Population | Intended use |
+| --- | --- |
+| Development | Provisional 320 of 400 training tasks for exploration, learning and internal resampling. |
+| Internal validation | Provisional remaining 80 training tasks for model selection and comparison. Repeated use limits the strength of generalization claims. |
+| Public held-out evaluation | The 400 public evaluation tasks, reserved for a frozen protocol. Public availability means prior exposure, including model pretraining, cannot be ruled out. |
+| Genuinely unseen external evaluation | A separate, independently controlled assessment with documented provenance and exposure controls. No such set is currently established. Report separately and disclose uncertainty about prior exposure. |
+
+Finalize the ratio, seed and partition procedure in Milestone 1.4. Split by task
+identifier before deriving training examples. Keep all examples and derivatives
+of a task in its partition. Exclude public evaluation tasks from development,
+prompt design, skill extraction, calibration and tuning. If exposure cannot be
+established, describe the evaluation as exposure-unknown.
+
+### Within a task
+
+A grid is a rectangular array with height and width from 1 to 30 and integer
+colors from 0 to 9. A task contains demonstration input/output pairs and one
+or more test inputs. These within-task roles are separate from dataset partitions.
+
+The evaluator owns the labeled task files. Its ingestion layer validates records
+and constructs a solver view containing only demonstrations and test inputs.
+Expected test grids stay in the evaluator. The solver receives no raw labeled
+records, answer paths, scoring callbacks or test feedback. Use synthetic fixtures
+to test this boundary across serialization, prompts, traces and caches.
+
+A candidate can match every demonstration and still fail on a test input.
+Verification checks demonstrations. Scoring compares finalized predictions with
+the expected grids after the solver has stopped. Keep scoring records separate
+from solver events.
+
+## Proposed reasoning pipeline
+
+```mermaid
+flowchart TD
+    A[Evaluator-owned ingestion] --> B[Demonstrations and test inputs]
+    A --> C[Isolated expected outputs]
+    B --> D[Raw grids and perception]
+    D --> E[Budget controller]
+    E --> F[Deterministic rules]
+    E --> G[Symbolic search]
+    H[Optional neural ranking] --> G
+    E --> I[Constrained LLM proposals]
+    F --> J[Execute and verify on demonstrations]
+    G --> J
+    I --> J
+    J -->|Fit, errors and usage| E
+    E -->|Stop| K[Final predictions or abstention]
+    K --> L[Independent scorer]
+    C --> L
+    L --> M[Offline reports]
+```
+
+This is the target hybrid design. Each baseline uses only its declared components.
+Early phases can call a single strategy directly.
+
+### Perception and representation
+
+Retain the raw NumPy grid alongside alternative object interpretations. Use
+OpenCV connected components where helpful. A diagonal contact may represent one
+object with eight-neighbor connectivity or two with four-neighbor connectivity.
+Record connectivity, background choice, masks, colors, areas, bounding boxes
+and spatial relationships so segmentation mistakes can be investigated.
+
+### DSL, search and verification
+
+Represent transformations as typed programs over grids, objects and collections.
+For example, selecting the largest object and cropping to its bounds requires a
+defined tie rule and behavior for an empty selection. Make those semantics
+testable before composing operators.
+
+Begin with bounded enumeration of short programs. Consider beam search when
+measured search growth warrants pruning. Record the depth, width, ordering,
+deduplication policy and execution limits. Run allowed operations in a bounded
+interpreter, rejecting malformed programs and invalid grids. Compare output
+shape and every cell on each demonstration. Use a deterministic tie-breaker
+among compatible programs and record why alternatives were rejected.
+
+### Neural guidance and LLM assistance
+
+A small PyTorch model could rank operations or partial programs using features
+from the task and current search state. Train first on reproducible synthetic
+examples. Compare its ranking with unguided ordering while holding the DSL and
+verifier fixed. Include model execution time and memory in inference accounting.
+
+An LLM could propose a constrained DSL program. Parse and validate it before
+execution. Never execute generated Python. Count malformed proposals and retries
+against the budget. The LLM-only comparator instead returns predicted grids
+directly, with formatting checks and no symbolic search or neural ranker.
+
+### Routing, stopping and reusable skills
+
+Begin with explicit rules that choose a strategy, allocate a bounded increment,
+inspect demonstration fit and remaining resources, then stop or switch strategies.
+Reserve resources before a call and stop when the next action cannot fit.
+A learned router would require evidence that its added overhead is justified.
+
+A future skill library could store reusable programs with provenance, preconditions
+and test cases. Derive skills only from development data, freeze the library for
+evaluation and disable cross-task updates during scoring. Compare with the same
+system without retrieval.
+
+### Structured reasoning traces
+
+Record observable solver events in a versioned, ordered format. Each event should
+carry run and task identifiers, sequence number, stage, parent or candidate ID,
+elapsed time and configuration identity. Store bounded references for large
+artifacts. Track both per-event usage and cumulative totals without double counting.
+
+| Event | Evidence to capture |
+| --- | --- |
+| Perception | Segmentation settings, objects, masks or references, relations and intermediate grids |
+| Proposal | Strategy, candidate program or predicted grid, parent, rank and optional score |
+| Verification | Demonstration matches, shape or cell mismatches, execution errors and elapsed time |
+| Rejection | Rejected hypothesis ID and reason, such as invalid operation, mismatch, duplicate or pruning |
+| Routing | Available actions, selected action, decision rule, remaining budget and stop reason |
+| Resource use | Stage latency, CPU and GPU time where measurable, peak memory, candidates, calls, tokens and cost basis |
+| Completion | Final prediction references or abstention, total usage, limits reached and failures |
+
+Use traces for debugging, scientific evaluation and playback in the interactive
+reasoning observatory. Replay should reconstruct recorded decisions without
+calling a provider again. Distinguish recorded events from post-run analysis.
+Exclude expected test answers, credentials, private model deliberations and
+unredacted provider payloads. Keep raw traces local and review exports before release.
+
+### Confidence calibration and abstention
+
+Treat confidence as a research question. Demonstration fit, model scores and
+agreement between candidates can all be misleading. Define the target as the
+probability that the complete first prediction is correct. Fit any calibrator
+using development folds and evaluate on disjoint tasks. Compare reliability
+plots and Brier scores with an uncalibrated baseline, reporting sample counts
+and uncertainty. Freeze thresholds before held-out evaluation.
+
+For abstention, plot error among answered tasks against coverage, the fraction
+answered. Report coverage and full-set accuracy together. An abstention counts
+as unsolved in the primary score. Do not use confidence for routing until its
+reliability and effects on the accuracy–resource trade-off have been tested.
+
+## Experimental protocol
+
+### Strategies and budgets
+
+Use the same task IDs, solver-visible information, output attempt limit, hardware
+where applicable and scoring rules for all strategies. Fixed-budget strategies
+have a prespecified allocation and stopping rule for every task. They may stop
+early under that rule. Adaptive inference can reallocate resources within the
+same applicable per-task ceilings. Charge routing and failed attempts.
+
+| Strategy | Fixed controls at each budget level |
+| --- | --- |
+| Symbolic | Candidate execution cap, program depth, search order and width. No neural or API calls. |
+| Neural-guided | Same candidate and DSL limits as symbolic, frozen ranker and bounded ranking passes. No API calls. |
+| LLM-only | Frozen model, prompt and decoding settings, maximum requests, retries, input and output tokens. No search. |
+| Adaptive | Frozen routing policy with the same applicable component limits, a shared deadline and spending cap. No resource transfer between tasks. |
+
+Before benchmarking, publish a machine-readable budget schedule. Each level must
+specify numeric caps per task for wall seconds, CPU core-seconds, GPU device-seconds
+where enforceable, candidate executions, ranking passes, requests, input and
+output tokens, currency spend and submitted attempts. Set unused actions to zero.
+Declare unavailable measurements and unenforceable limits explicitly. Log
+overruns and classify them using a predefined rule. Pick feasible numeric levels
+from development pilots, then freeze them before evaluating. No numeric budget
+has been measured or selected yet.
+
+### Scoring and reporting
+
+- **Primary accuracy** — Fraction of all tasks solved on the first submission.
+  Every test grid must match exactly in dimensions and values. Invalid outputs,
+  timeouts, errors and abstentions remain in the denominator.
+- **Bounded attempts** — In separate runs, report pass@k under a declared cap of
+  k predictions per test input. Each input needs at least one exact match.
+  Submit all attempts without answer feedback. Record k and total resource use.
+- **Latency and compute** — Report median and P95 end-to-end latency, CPU
+  core-seconds, GPU device-seconds, peak RAM and VRAM, candidate counts, calls
+  and token counts. Separate training expense from per-task inference.
+- **Cost** — Record billed API charges or estimate them from dated model rates
+  and measured usage. State currency and any local hardware rate assumptions.
+  Separate measured charges from modeled local costs. Report cost per attempted
+  task and per solved task, marking the latter undefined when none are solved.
+
+### Required curves and comparisons
+
+Plot all four strategies across the frozen budget sweep. For each point record
+the allowed budget, actual mean usage across all tasks, exact task accuracy,
+sample size and uncertainty. Use paired task-level comparisons and record seeds,
+repetitions, warm-up, caching, concurrency, software versions and hardware.
+
+1. **Accuracy-versus-compute curves** — Use separate panels for CPU core-seconds
+   and GPU device-seconds per task. Show remote token usage separately as a proxy.
+   Provider compute may be unknown. Label local-only plots and omit unsupported
+   total-compute comparisons. Never equate tokens, wall time and device compute.
+2. **Accuracy-versus-cost curves** — Plot accuracy against mean inference cost
+   per task under a common stated pricing model. Show API-only spending separately.
+   If comparable costs are unavailable, mark missing points and explain the gap.
+
+Compare strategies at shared caps and over overlapping ranges of actual usage.
+Report trade-offs without extrapolating beyond measured points. Use ablations
+to isolate perception, ranking, LLM assistance and routing. Analyze development
+and validation failures by stage. Reserve public held-out results for reporting
+under the frozen protocol, never for tuning.
+
+## Application and deployment
+
+A future FastAPI service can run the same engine as the benchmark harness.
+A Next.js and TypeScript observatory can replay sanitized events, render grid
+changes and show resource use alongside candidate decisions. Introduce React Flow,
+D3, containers and CI when required by tested features. Deployment needs approval.
+
+## Provisional decision log
+
+All entries are proposals. Record acceptance, evidence and superseding decisions
+as milestones progress.
+
+| ID | Proposed choice | Alternative and reason to revisit |
+| --- | --- | --- |
+| ADR-001 | Modular Python package for local testing | Split services if isolation or scaling needs justify operational overhead. |
+| ADR-002 | NumPy grids for direct array operations | Add tensor views when batching benefits are measured. |
+| ADR-003 | Independent evaluator to isolate labels | In-process separation is simpler but requires explicit boundary tests. Consider process isolation for untrusted components. |
+| ADR-004 | Deterministic baselines for attribution | Starting with a hybrid would obscure individual contributions. |
+| ADR-005 | Bounded search for predictable limits | Compare beam pruning with enumeration when growth becomes measurable. |
+| ADR-006 | Neural ranking to preserve program verification | Consider direct prediction as a distinct experiment if resources allow. |
+| ADR-007 | Defer web infrastructure until traces stabilize | Prototype a viewer earlier only if a concrete debugging need arises. |
+| ADR-008 | Versioned experiment configurations for replay | Add a tracking service if local records become hard to query. |
+
+## Open questions
+
+- Which segmentation assumptions cause correct programs to disappear from search?
+- When does a ranker save more execution time than it consumes?
+- Can a router identify tasks that benefit from an LLM call before paying for it?
+- How well do calibration and stopping policies transfer to new task families?
+
+## Research reading list
+
+- [On the Measure of Intelligence](https://arxiv.org/abs/1911.01547) for problem framing.
+- [ARC Prize 2024 Technical Report](https://arxiv.org/abs/2412.04604) for experimental context.
+- [The Surprising Effectiveness of Test-Time Training](https://arxiv.org/abs/2411.07279) for an alternative adaptation strategy.
+- [ARC DSL](https://github.com/michaelhodel/arc-dsl) for language design comparisons.
+- [ARC-AGI-1](https://github.com/fchollet/ARC-AGI) and [ARC-AGI-2](https://github.com/arcprize/ARC-AGI-2) for dataset provenance and future study.
