@@ -1,11 +1,11 @@
 # AXIOM development progress
 
-**Last inspection** — 2026-12-29, local time in India
+**Last inspection** — 2026-12-30, local time in India
 
 **Last completed milestone** — [1.3, grid visualization](../ROADMAP.md#phase-1--engineering-foundations)
 
-**Status** — All 400 ARC-AGI-1 training tasks rendered successfully. Milestone 1.4
-has not started.
+**Status** — The interactive explorer can browse all 400 ARC-AGI-1 training
+tasks. Milestone 1.4 has not started.
 
 ## Verified starting point
 
@@ -130,6 +130,20 @@ To repeat the batch render, loop over `load_training_tasks(...).items()` in the
 README example, call `plot_task(task, task_id=task_id)`, draw each figure with
 `fig.canvas.draw()` and close it with `plt.close(fig)`. The checks cover rendered
 figures on Windows. Interactive window behavior was not tested.
+
+## Milestone 1.3 extension — ARC Dataset Explorer — 2026-12-30
+
+- Added [the explorer](../src/axiom/explorer.py) with Previous, Next and
+  task-ID lookup. The static and interactive views share the solver-only
+  task pairs, grid renderer and dimension labels. No new dependencies.
+- Ran `python -m pytest -q -W error` with 57 passing tests, including
+  [four explorer tests](../tests/test_explorer.py). `python -m pip check` passed.
+- Exercised Next across all 400 training tasks in one headless window.
+  Verified ID order, counts, all 3,020 visible grids, 416 answer placeholders
+  and wraparound. The official evaluation set was not accessed.
+- Checked module startup, button events and selection of `27a28665` on a
+  hidden Windows TkAgg canvas. The [launch command](../README.md#browse-the-training-set)
+  opens the interactive window for manual use.
 
 ## Implementation and experimental status
 

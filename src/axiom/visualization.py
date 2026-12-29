@@ -51,10 +51,10 @@ def plot_grid(grid: Grid) -> Figure:
     return fig
 
 
-def plot_task(task: SolverTask, *, task_id: str = "") -> Figure:
-    """Show demonstrations and test inputs. Test outputs have no grid or shape."""
+def _task_pairs(task: SolverTask) -> list[tuple[str, Grid, Grid | None]]:
+    """Keep static plots and the explorer on the same solver-only interface."""
     if not isinstance(task, SolverTask):
-        raise TypeError("plot_task requires a SolverTask")
+        raise TypeError("Expected a SolverTask")
 
     pairs: list[tuple[str, Grid, Grid | None]] = [
         (f"Example {i}", demo.input, demo.output)
@@ -63,6 +63,12 @@ def plot_task(task: SolverTask, *, task_id: str = "") -> Figure:
     pairs.extend((f"Test {i}", grid, None) for i, grid in enumerate(task.test_inputs, 1))
     if not pairs:
         raise ValueError("No grids to display")
+    return pairs
+
+
+def plot_task(task: SolverTask, *, task_id: str = "") -> Figure:
+    """Show demonstrations and test inputs. Test outputs have no grid or shape."""
+    pairs = _task_pairs(task)
 
     # Lay out the sheet in inches. Long tasks continue in a second column.
     columns = 2 if len(pairs) > 6 else 1

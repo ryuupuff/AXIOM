@@ -82,6 +82,23 @@ and omits them and optional task names from the returned objects.
 Each grid is a read-only, two-dimensional NumPy `uint8` array. Copy it before
 editing. Invalid records raise `ValueError` with the filename and field location.
 
+## Browse the training set
+
+From the AXIOM root, launch the [ARC Dataset Explorer](src/axiom/explorer.py)
+in a desktop Matplotlib window. It uses the same local training checkout as
+the verification step above.
+
+```powershell
+.\.venv\Scripts\python.exe -m axiom.explorer
+```
+
+- **Previous** and **Next** follow sorted task IDs and wrap at either end.
+- Click **Task ID**, type an ID such as `27a28665` and press Enter. An unknown
+  ID leaves the current puzzle on screen.
+- The header shows the task ID, position and demonstration count. Read the
+  examples from left to right, then down. Dimensions are rows × columns.
+  Highlighted test inputs show `?` in place of each expected output.
+
 ## Visualize a training task
 
 After installation, run this example in PowerShell from the repository root.
