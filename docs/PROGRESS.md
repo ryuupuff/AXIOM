@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-29, local time in India
 
-**Last completed milestone** — [1.1, project structure and reproducibility](../ROADMAP.md#phase-1--engineering-foundations)
+**Last completed milestone** — [1.3, grid visualization](../ROADMAP.md#phase-1--engineering-foundations)
 
-**Status** — The editable Python package and development snapshot passed verification
-on Windows with Python 3.11.9. Milestone 1.2 has not started.
+**Status** — All 400 ARC-AGI-1 training tasks rendered successfully. Milestone 1.4
+has not started.
 
 ## Verified starting point
 
@@ -88,9 +88,52 @@ Python processes. Importing from outside the repository tests whether the
 installation works independently of the shell's working directory. Resolving
 dependencies separately keeps unrelated local packages out of the snapshot.
 
+## Milestone 1.2 record — 2026-12-29
+
+- Added [training ingestion](../src/axiom/data/) and declared NumPy as a runtime
+  dependency. Grids are validated before conversion to read-only `uint8` arrays
+  so booleans, invalid colors, empty rows and ragged grids cannot slip through.
+- The first load revealed optional `name` metadata in two training files.
+  The loader accepts a string name and discards it. Only demonstration pairs and
+  ordered test inputs reach `SolverTask`. Changing synthetic answers and metadata
+  left the serialized solver view unchanged.
+- Ran `python -m pytest -q` and `python -m pip check` in the existing and fresh
+  Python 3.11.9 environments. Both passed all 45 tests with no broken requirements.
+  The clean environment reproduced all seven pins, including NumPy 2.4.6.
+- Verified [training data](../README.md#verify-arc-agi-1-training-data) at revision
+  `399030444e0ab0cc8b4e199870fb20b863846f34`. All 400 files loaded, with
+  1,302 demonstrations and 416 test inputs across the tasks. Fourteen tasks had
+  multiple test inputs. Repeated loads produced identical ID order and solver
+  grids. The official evaluation dataset was not accessed during this milestone.
+
+Answer isolation covers the solver data interface. Filesystem access controls
+for untrusted code are outside this milestone.
+
+## Milestone 1.3 record — 2026-12-29
+
+- Added [grid and task plots](../src/axiom/visualization.py) with the ten
+  ARC-AGI-1 colors, square cells, row × column labels and a shared scale per
+  demonstration. The task plot accepts only a solver view. Each test input
+  has a question mark in the output column with no answer dimensions.
+- Added [rendering tests](../tests/test_visualization.py), declared Matplotlib
+  and updated the [Windows example](../README.md#visualize-a-training-task).
+  All 53 tests passed with `python -m pytest -q -W error` in the existing and
+  fresh Python 3.11.9 environments. Both passed `python -m pip check`.
+  The clean install reproduced all 16 pins, including Matplotlib 3.11.2.
+- Rendered all 400 training tasks at the Milestone 1.2 revision with the Agg
+  backend. Checked all 3,020 visible grids against their arrays for content,
+  orientation and square cells. Verified a placeholder for each of 416 test
+  inputs. Inspected `007bbfb7`, `bbc9ae5d` and `27a28665` visually. No official
+  evaluation tasks were accessed.
+
+To repeat the batch render, loop over `load_training_tasks(...).items()` in the
+README example, call `plot_task(task, task_id=task_id)`, draw each figure with
+`fig.canvas.draw()` and close it with `plt.close(fig)`. The checks cover rendered
+figures on Windows. Interactive window behavior was not tested.
+
 ## Implementation and experimental status
 
-No loader, visualization, evaluator, baseline, perception module, DSL, search
+No scoring framework, baseline, perception module, DSL, search
 engine, neural model, LLM integration, adaptive router, trace recorder, backend
 or frontend has been implemented.
 
@@ -105,9 +148,7 @@ under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**1.2 — ARC representation and loader** is pending separate approval.
-Discuss task representations, validation and answer isolation before proposing
-implementation and tests.
+**1.4 — Dataset partitioning** is pending separate approval.
 
 ## Future entries
 

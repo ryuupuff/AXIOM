@@ -12,13 +12,14 @@ through adaptive neuro-symbolic reasoning.
 
 ## Development Status
 
-Phase 1 is underway. The Python package and installation smoke test are
-available. Dataset loading and reasoning are future milestones.
+Phase 1 is underway. AXIOM can load, validate and visualize ARC-AGI-1 training
+tasks. Solving and scoring are future milestones.
 
 ## Windows development setup
 
 Run these PowerShell commands from the repository root. The tested interpreter
-is 64-bit Python 3.11.9. No ARC dataset or GPU is needed for the smoke test.
+is 64-bit Python 3.11.9. The automated tests use synthetic examples and require
+neither an ARC checkout nor a GPU.
 
 For a new checkout, create a virtual environment once. Skip this step if the
 project already has a Python 3.11 environment at `.venv`.
@@ -51,14 +52,67 @@ In the same PowerShell session, check the environment, collect tests and run the
 & $python -I -c "import axiom; from importlib.metadata import version; print(axiom.__file__, version('axiom-arc'))"
 ```
 
-Expect no broken requirements, one collected and passing smoke test, and a
+Expect no broken requirements, all tests passing, and a
 path ending in `src\axiom\__init__.py` followed by `0.1.0`. The `-I` check
 excludes the working directory and `PYTHONPATH` from import resolution.
+
+## Verify ARC-AGI-1 training data
+
+With the [ARC-AGI-1 checkout](https://github.com/fchollet/ARC-AGI/tree/399030444e0ab0cc8b4e199870fb20b863846f34)
+at `datasets/ARC-AGI`, run this separate check from the AXIOM root. The loader
+reads JSON files directly under `data/training` and returns tasks keyed by ID.
+
+```powershell
+@'
+from pathlib import Path
+from axiom.data import load_training_tasks
+
+tasks = load_training_tasks(Path("datasets/ARC-AGI"))
+assert len(tasks) == 400 and list(tasks) == sorted(tasks)
+print(len(tasks), "training tasks loaded")
+print(sum(len(task.test_inputs) for task in tasks.values()), "test inputs")
+'@ | & $python -
+```
+
+Expect 400 tasks and 416 test inputs. Pass a single `SolverTask` to a solver.
+Its `demonstrations` contain input/output pairs. Its `test_inputs` contain
+only input grids, in file order. Ingestion validates expected outputs separately
+and omits them and optional task names from the returned objects.
+
+Each grid is a read-only, two-dimensional NumPy `uint8` array. Copy it before
+editing. Invalid records raise `ValueError` with the filename and field location.
+
+## Visualize a training task
+
+After installation, run this example in PowerShell from the repository root.
+Change `task_id` to select another training task. Try `27a28665` for a task with
+three test inputs.
+
+```powershell
+@'
+from pathlib import Path
+import matplotlib.pyplot as plt
+from axiom.data import load_training_tasks
+from axiom.visualization import plot_task
+
+task_id = "007bbfb7"
+task = load_training_tasks(Path("datasets/ARC-AGI"))[task_id]
+fig = plot_task(task, task_id=task_id)
+plt.show()
+'@ | & .\.venv\Scripts\python.exe -
+```
+
+Read examples down each column. Dimensions are rows × columns. Each pair
+uses the same cell size, and a question mark replaces each unknown output.
+For a single grid, import `plot_grid` from `axiom.visualization` and call
+`plot_grid(task.test_inputs[0])`. Both functions return a Matplotlib figure.
+For a headless check, replace `plt.show()` with `fig.canvas.draw()` followed by
+`plt.close(fig)`. Close each figure when rendering a batch.
 
 ## Dependency snapshot
 
 [`pyproject.toml`](pyproject.toml) declares direct requirements.
-[`requirements-dev.txt`](requirements-dev.txt) pins pytest and its dependencies
+[`requirements-dev.txt`](requirements-dev.txt) pins NumPy, Matplotlib, pytest and their dependencies
 for Windows and Python 3.11. The snapshot excludes the editable project,
 bootstrap tools and isolated build dependencies. It does not pin artifact hashes.
 
