@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-29, local time in India
 
-**Last completed milestone** — [Milestone 0](../ROADMAP.md#milestone-0--project-governance-and-research-foundations), project governance and research foundations
+**Last completed milestone** — [1.1, project structure and reproducibility](../ROADMAP.md#phase-1--engineering-foundations)
 
-**Status** — Owner reviewed and approved the four foundational documents.
-Milestone 1.1 has not started.
+**Status** — The editable Python package and development snapshot passed verification
+on Windows with Python 3.11.9. Milestone 1.2 has not started.
 
 ## Verified starting point
 
@@ -49,11 +49,50 @@ explicit approval.
 correctness, why public held-out tasks differ from genuinely unseen external
 evaluation, and why a budget cap differs from measured consumption.
 
+## Milestone 1.1 record — 2026-12-29
+
+**Objective** — Make AXIOM importable outside the repository and reproduce the
+development dependencies in a fresh Python 3.11.9 virtual environment on Windows.
+
+- Added [package metadata](../pyproject.toml) and a minimal
+  [package initializer](../src/axiom/__init__.py). The `src` layout keeps the
+  project root off the package discovery path. Setuptools installs the
+  `axiom-arc` distribution, which exposes the `axiom` import.
+- Added a [smoke test](../tests/test_smoke.py) and a
+  [development snapshot](../requirements-dev.txt). Only pytest is a direct
+  development requirement. There are no runtime dependencies yet.
+- Updated the [Windows setup guide](../README.md#windows-development-setup)
+  and this log. Kept the existing scientific packages at their original versions.
+
+**Verification** — Resolved `.[dev]` in a fresh virtual environment and captured
+`pip freeze --exclude-editable`. Installed the snapshot and editable project in
+both the existing environment and a second fresh virtual environment.
+
+| Check | Existing `.venv` | Fresh verification environment |
+| --- | --- | --- |
+| Python / pip | 3.11.9 / 26.3.1 | 3.11.9 / 24.0 |
+| Pinned development dependencies | All six already satisfied | All six matched the snapshot exactly |
+| `python -m pip check` | No broken requirements | No broken requirements |
+| `python -m pytest --collect-only -q` | 1 collected | 1 collected |
+| `python -m pytest -q` | 1 passed | 1 passed |
+| Isolated import from the Windows temporary directory | Source initializer, version 0.1.0 | Source initializer, version 0.1.0 |
+
+To repeat the checks, follow the [verification commands](../README.md#verify-the-installation).
+In a clean environment, compare `python -m pip freeze --exclude-editable` with
+`requirements-dev.txt`. Both environments used the same checkout on one Windows
+machine. Other operating systems, Python versions, isolated build dependencies
+and artifact hashes are outside this reproducibility check.
+
+**Learning focus** — Editable installation makes source changes visible to new
+Python processes. Importing from outside the repository tests whether the
+installation works independently of the shell's working directory. Resolving
+dependencies separately keeps unrelated local packages out of the snapshot.
+
 ## Implementation and experimental status
 
 No loader, visualization, evaluator, baseline, perception module, DSL, search
 engine, neural model, LLM integration, adaptive router, trace recorder, backend
-or frontend has been implemented. No tracked dependency manifest exists yet.
+or frontend has been implemented.
 
 The proposed 320/80 task split within training is pending Milestone 1.4.
 No genuinely unseen external evaluation set has been established. The public
@@ -66,9 +105,9 @@ under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**1.1 — Project structure and reproducibility** is pending separate approval.
-First discuss package layout, dependency management and test discovery. Review
-alternatives and present a verification plan before changing the workspace.
+**1.2 — ARC representation and loader** is pending separate approval.
+Discuss task representations, validation and answer isolation before proposing
+implementation and tests.
 
 ## Future entries
 
