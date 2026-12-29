@@ -10,14 +10,17 @@ until supported by reproducible measurements.
    Consult [architecture](docs/ARCHITECTURE.md) for relevant decisions and constraints.
 2. Inspect Git status and relevant files. Preserve unrelated work. Use the project's
    Python 3.11 virtual environment on Windows.
-3. Work on one milestone at a time. Explain the concept, alternatives, trade-offs,
-   proposed changes and acceptance tests. Wait for explicit approval before implementing.
-   Approval of one milestone does not authorize the next.
+3. Work on one milestone at a time. Present the plan in 3–5 concise, practical
+   bullets covering the purpose, key design decisions, relevant trade-offs,
+   proposed changes and acceptance tests. Use fewer bullets for simple changes.
+   Wait for explicit approval before implementing. Approval of one milestone
+   does not authorize the next.
 
-## Implement and teach
+## Implement and test
 
-- Teach at an intermediate Python and OpenCV level. Introduce ML and PyTorch concepts
-  from first principles. Offer a small hands-on algorithm exercise when useful.
+- Prioritize implementation, testing and measurable progress. Skip lengthy
+  tutorials on routine engineering tasks. Explain theory in depth only when
+  explicitly requested.
 - Write modular, typed, readable Python. Test important behavior and failure cases
   with pytest. Justify new dependencies. Measure before optimizing.
 - Separate development, validation and public held-out evaluation. Never tune on
@@ -32,6 +35,7 @@ until supported by reproducible measurements.
 ## Close each milestone
 
 Verify acceptance criteria and inspect the diff and working tree. Update progress
-and any affected decisions within the approved scope. Explain what changed, why,
-how to reproduce the checks, what to learn and what remains uncertain. Recommend
-a conventional commit message after successful verification. Wait for approval.
+and any affected decisions within the approved scope. Keep the summary short.
+Report what changed, why, measured results, how to repeat the checks and any
+limitations. Recommend a conventional commit message after successful verification.
+Wait for approval.
