@@ -59,12 +59,16 @@ def _training_files(dataset_root: Path) -> dict[str, Path]:
     return files
 
 
-def _load_training_file(path: Path) -> SolverTask:
+def _read_labeled_file(path: Path) -> LabeledTask:
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
-        return _parse_labeled_task(record).task
+        return _parse_labeled_task(record)
     except ValueError as error:
         raise ValueError(f"{path.name}: {error}") from error
+
+
+def _load_training_file(path: Path) -> SolverTask:
+    return _read_labeled_file(path).task
 
 
 def load_training_tasks(dataset_root: Path) -> dict[str, SolverTask]:

@@ -12,9 +12,8 @@ through adaptive neuro-symbolic reasoning.
 
 ## Development Status
 
-Phase 1 is underway. AXIOM can load, validate and visualize ARC-AGI-1 training
-tasks and select fixed development and validation partitions. Solving and
-scoring are future milestones.
+Phase 1 is underway. AXIOM can load, visualize and score ARC-AGI-1 training
+tasks on fixed development and validation partitions. Solvers are a future milestone.
 
 ## Windows development setup
 
@@ -113,6 +112,58 @@ changes and complete training inventory before parsing the requested partition.
 The loader never writes or regenerates the split. If verification fails, check
 the checkout and manifest against the reviewed versions. A new split requires a
 separately reviewed manifest and an explicit update to the integrity check.
+
+## Evaluate a solver
+
+Use `evaluate_split(root, "development", solver, k=1)` from
+[`axiom.evaluation`](src/axiom/evaluation/). Only the evaluator reads labeled
+records from the verified partition. It calls `solver(task, k=k)` once per
+task with demonstrations and test inputs, then scores the complete submission.
+The solver receives no task paths, expected outputs or scoring callbacks.
+
+Return one list or tuple of ranked NumPy integer grids per test input, in input
+order. For two inputs and a budget of two, `[[a, b], [c]]` submits two guesses
+for the first input and one for the second. Return `None` to abstain on a task
+or an empty inner list to abstain on one input.
+
+This smoke check exercises the full development partition without guessing.
+
+```powershell
+@'
+from pathlib import Path
+from axiom.evaluation import evaluate_split
+
+def abstain(task, *, k):
+    return None
+
+report = evaluate_split(Path("datasets/ARC-AGI"), "development", abstain)
+assert len(report.results) == 320
+assert all(result.issue == "abstained" for result in report.results)
+print(len(report.results), "abstentions recorded")
+'@ | & .\.venv\Scripts\python.exe -
+```
+
+Rates are fractions from 0 to 1. Every task stays in the denominator.
+
+| Report field | Meaning |
+| --- | --- |
+| `exact_match_accuracy` | Fraction of test inputs whose first prediction matches every cell and dimension. |
+| `task_accuracy` | Primary metric. Fraction of tasks with first-try matches on every input. |
+| `pass_at_k` | Fraction of tasks where every input has a match within its own first k attempts. Ranks may differ across inputs. |
+| `failure_rate` | Fraction of tasks with an invalid submission, solver error or timeout. Ordinary misses and abstentions are excluded from the failure count. |
+| `mean_latency_ms`, `median_latency_ms`, `p95_latency_ms` | Wall time of each solver call, including failed calls. Excludes dataset loading, worker startup and scoring. |
+
+Per-task results include the first matching rank for each input, elapsed time
+and any issue. Invalid grids consume an attempt. A malformed submission or
+exceeding the per-input cap invalidates the whole task. Use separate runs for
+each budget and compare solvers at the same `k`.
+
+By default trusted solvers run in process. For a per-task inference deadline,
+pass `timeout_s` and run from a script with an `if __name__ == "__main__":`
+guard. This starts a fresh worker per task and requires a picklable solver
+defined at module scope. Worker startup adds wall time outside the measured
+call. The solver interface isolates labels but does not restrict filesystem
+access by untrusted code.
 
 ## Browse the training set
 

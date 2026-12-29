@@ -12,6 +12,7 @@ from .models import SolverTask
 _MANIFEST = Path(__file__).resolve().parents[3] / "configs/splits/arc_agi_1.json"
 # Pin the reviewed file, including its metadata. read_text normalizes Git's CRLF.
 _MANIFEST_SHA256 = "b24753c74033f921861b66a85e689d8a716b5cb4c9b760ccd2462c72bf3b0f3d"
+Split = Literal["development", "validation"]
 
 
 def _git(root: Path, *args: str) -> str:
@@ -37,10 +38,8 @@ def _verify_checkout(root: Path, expected: str) -> None:
         raise ValueError("Training files differ from the dataset Git revision")
 
 
-def load_split(
-    dataset_root: Path, split: Literal["development", "validation"]
-) -> dict[str, SolverTask]:
-    """Verify the checkout and parse only the requested partition, in manifest order."""
+def _split_files(dataset_root: Path, split: Split) -> dict[str, Path]:
+    """Apply the same manifest and checkout checks for inspection and scoring."""
     if split not in ("development", "validation"):
         raise ValueError("Choose 'development' or 'validation'")
 
@@ -54,4 +53,10 @@ def load_split(
     if files.keys() != expected_ids:
         raise ValueError("Training task IDs do not match the split manifest")
 
-    return {key: _load_training_file(files[key]) for key in manifest[split]}
+    return {key: files[key] for key in manifest[split]}
+
+
+def load_split(dataset_root: Path, split: Split) -> dict[str, SolverTask]:
+    """Return only solver-visible data, in manifest order."""
+    files = _split_files(dataset_root, split)
+    return {key: _load_training_file(path) for key, path in files.items()}

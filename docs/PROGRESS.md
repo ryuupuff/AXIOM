@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-30, local time in India
 
-**Last completed milestone** — [1.4, dataset partitioning](../ROADMAP.md#phase-1--engineering-foundations)
+**Last completed milestone** — [1.5, evaluation framework](../ROADMAP.md#phase-1--engineering-foundations)
 
-**Status** — Development and internal validation partitions verified.
-Milestone 1.5 has not started.
+**Status** — Scoring, latency and failure handling verified with synthetic
+solvers. Milestone 1.6 has not started.
 
 ## Verified starting point
 
@@ -169,23 +169,45 @@ figures on Windows. Interactive window behavior was not tested.
 Both partitions were previously browsable. Validation is for internal comparisons.
 No official evaluation files were accessed.
 
+## Milestone 1.5 — Evaluation framework — 2026-12-30
+
+- Added the [solver interface and evaluator](../src/axiom/evaluation/).
+  The evaluator reuses the verified split paths and keeps expected grids
+  separate from solver inputs. It accepts one ranked submission per task
+  without returning correctness feedback to the solver.
+- [Metric tests](../tests/test_metrics.py) and [evaluator tests](../tests/test_evaluator.py)
+  cover exact shape and cell matches, multiple inputs, pass@1 through pass@3,
+  attempt limits, answer isolation, invalid grids, abstentions and exceptions.
+  A slow worker exceeded a 0.5-second deadline and the following task succeeded.
+- The full suite passed all 104 tests with `python -m pytest -q -W error`.
+  The Windows timeout test required permission to use multiprocessing pipes.
+  `python -m pip check` found no broken requirements. No dependencies were added.
+- Ran the [abstention check](../README.md#evaluate-a-solver) with k=1 on both
+  Milestone 1.4 partitions. The evaluator retained all 320 development tasks
+  (331 inputs) and 80 validation tasks (85 inputs). This verified accounting
+  only. No official evaluation files were accessed.
+
+Latency measures the solver call in milliseconds. Optional timeouts require a
+spawn-compatible solver. Worker startup, dataset loading and scoring are excluded.
+The interface assumes trusted local code and provides no filesystem sandbox.
+
 ## Implementation and experimental status
 
-No scoring framework, baseline, perception module, DSL, search
+No baseline, perception module, DSL, search
 engine, neural model, LLM integration, adaptive router, trace recorder, backend
 or frontend has been implemented.
 
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
 
-No benchmarks have run. Accuracy, latency, compute, memory, token use and cost
-are unmeasured. Accuracy-versus-compute and accuracy-versus-cost curves,
+No solver benchmark has run. Performance and cost remain unmeasured.
+Accuracy-versus-compute and accuracy-versus-cost curves,
 calibration and abstention studies, ablations and failure analysis are planned
 under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**1.5 — Evaluation framework** is pending separate approval.
+**1.6 — Deterministic baselines** is pending separate approval.
 
 ## Future entries
 
