@@ -13,7 +13,8 @@ through adaptive neuro-symbolic reasoning.
 ## Development Status
 
 Phase 1 is underway. AXIOM can load, visualize and score ARC-AGI-1 training
-tasks on fixed development and validation partitions. Solvers are a future milestone.
+tasks on fixed development and validation partitions. The first deterministic
+baselines use single transformations that fit every demonstration.
 
 ## Windows development setup
 
@@ -113,6 +114,25 @@ The loader never writes or regenerates the split. If verification fails, check
 the checkout and manifest against the reviewed versions. A new split requires a
 separately reviewed manifest and an explicit update to the integrity check.
 
+## Run the deterministic baselines
+
+From the AXIOM root, run the [benchmark](scripts/benchmark_baselines.py) with
+the pinned training checkout and editable installation.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\benchmark_baselines.py
+```
+
+The script prints separate development and internal validation results for
+identity, rotation, reflection, transpose, colour mapping and their combined
+priority order at k = 1, 2 and 3. It does not overwrite the recorded results.
+See the [fixed rules and measurements](docs/BASELINES.md) for solved counts,
+abstentions, failure counts and latency in microseconds.
+
+The combined solver solved 8/320 development tasks (2.50%) and 3/80 validation
+tasks (3.75%) on its first attempt. It abstained on all others. Giving it up
+to three attempts produced no additional distinct guesses.
+
 ## Evaluate a solver
 
 Use `evaluate_split(root, "development", solver, k=1)` from
@@ -126,20 +146,17 @@ order. For two inputs and a budget of two, `[[a, b], [c]]` submits two guesses
 for the first input and one for the second. Return `None` to abstain on a task
 or an empty inner list to abstain on one input.
 
-This smoke check exercises the full development partition without guessing.
+This example evaluates the combined baseline on the development partition.
 
 ```powershell
 @'
 from pathlib import Path
+from axiom.baselines import solve
 from axiom.evaluation import evaluate_split
 
-def abstain(task, *, k):
-    return None
-
-report = evaluate_split(Path("datasets/ARC-AGI"), "development", abstain)
-assert len(report.results) == 320
-assert all(result.issue == "abstained" for result in report.results)
-print(len(report.results), "abstentions recorded")
+report = evaluate_split(Path("datasets/ARC-AGI"), "development", solve, k=3)
+print(sum(r.passed for r in report.results), "of", len(report.results), "solved")
+print(f"Pass@{report.k} = {report.pass_at_k:.2%}")
 '@ | & .\.venv\Scripts\python.exe -
 ```
 

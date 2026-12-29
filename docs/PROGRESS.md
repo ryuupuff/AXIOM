@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-30, local time in India
 
-**Last completed milestone** — [1.5, evaluation framework](../ROADMAP.md#phase-1--engineering-foundations)
+**Last completed milestone** — [1.6, deterministic baselines](../ROADMAP.md#phase-1--engineering-foundations)
 
-**Status** — Scoring, latency and failure handling verified with synthetic
-solvers. Milestone 1.6 has not started.
+**Status** — Five deterministic families and their combined solver have been
+benchmarked. Milestone 1.7 has not started.
 
 ## Verified starting point
 
@@ -182,7 +182,7 @@ No official evaluation files were accessed.
 - The full suite passed all 104 tests with `python -m pytest -q -W error`.
   The Windows timeout test required permission to use multiprocessing pipes.
   `python -m pip check` found no broken requirements. No dependencies were added.
-- Ran the [abstention check](../README.md#evaluate-a-solver) with k=1 on both
+- Ran an abstention check with k=1 on both
   Milestone 1.4 partitions. The evaluator retained all 320 development tasks
   (331 inputs) and 80 validation tasks (85 inputs). This verified accounting
   only. No official evaluation files were accessed.
@@ -191,23 +191,44 @@ Latency measures the solver call in milliseconds. Optional timeouts require a
 spawn-compatible solver. Worker startup, dataset loading and scoring are excluded.
 The interface assumes trusted local code and provides no filesystem sandbox.
 
+## Milestone 1.6 — Deterministic baselines — 2026-12-30
+
+The [fixed protocol and full results](BASELINES.md) cover 36 configurations.
+The [solver](../src/axiom/baselines.py) accepts a rule only if it fits all
+demonstrations. It skips colour mapping for an input with any unmapped colour
+and limits distinct predictions independently for each input.
+
+| Combined solver | First-try grids | Tasks solved at each of k = 1, 2, 3 | Abstained | Median at k = 1 |
+| --- | --- | --- | --- | --- |
+| Development | 8/331 (2.42%) | 8/320 (2.50%) | 312/320 (97.50%) | 35.40 µs |
+| Internal validation | 3/85 (3.53%) | 3/80 (3.75%) | 77/80 (96.25%) | 35.60 µs |
+
+- All 129 tests passed with `python -m pytest -q -W error`, including 25
+  [baseline tests](../tests/test_baselines.py). Dependency checks passed.
+- Repeated prediction checks for 400 tasks × 6 solvers × 3 budgets matched
+  exactly. Every shorter candidate list matched the corresponding prefix at
+  k = 3. No real input received a second distinct candidate.
+- The [benchmark command](../README.md#run-the-deterministic-baselines) used
+  the unchanged Milestone 1.4 manifest. There were no execution failures,
+  validation-driven rule changes or accesses to official evaluation tasks.
+
 ## Implementation and experimental status
 
-No baseline, perception module, DSL, search
-engine, neural model, LLM integration, adaptive router, trace recorder, backend
+No perception module, DSL, search engine, neural model, LLM integration,
+adaptive router, trace recorder, backend
 or frontend has been implemented.
 
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
 
-No solver benchmark has run. Performance and cost remain unmeasured.
+Baseline accuracy and latency are recorded. Compute usage and cost remain unmeasured.
 Accuracy-versus-compute and accuracy-versus-cost curves,
 calibration and abstention studies, ablations and failure analysis are planned
 under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**1.6 — Deterministic baselines** is pending separate approval.
+**1.7 — Benchmark reporting** is pending separate approval.
 
 ## Future entries
 
