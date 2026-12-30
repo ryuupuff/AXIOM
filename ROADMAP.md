@@ -32,11 +32,17 @@ cases, and include a technical interview question with a worked answer.
 
 ## Phase 2 — Object-centric perception
 
-Implement alternative grid segmentations and spatial relationships. Verify masks,
-bounding boxes, connectivity, background assumptions and relations on synthetic
-fixtures. Preserve the raw grid and trace perception outputs for debugging.
+**Status** — Complete through Milestone 2.7 on 2026-12-31. The
+[Phase 2 benchmark](docs/PHASE2_BENCHMARK.md) records correctness and performance.
+
+Perception retains raw grids alongside alternative segmentations, object
+descriptors, spatial relationships and demonstration correspondences. The
+desktop Inspector and scene JSON exports support debugging. Structured
+reasoning trace integration remains planned separately.
 
 ## Phase 3 — DSL and symbolic program synthesis
+
+**Status** — Awaiting a separate plan and approval.
 
 Define typed transformations, a bounded interpreter and deterministic candidate
 search. Test composition, invalid operations, duplicate handling and budget

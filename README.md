@@ -267,6 +267,15 @@ the verification step above.
   shape descriptors and applicable enabled analyses in `runs/inspector/`.
   Each export gets a new filename. Test exports contain only the test input.
 
+### Benchmark the perception pipeline
+
+```powershell
+.\.venv\Scripts\python.exe -B scripts\benchmark_phase2.py
+```
+
+See the [Phase 2 benchmark report](docs/PHASE2_BENCHMARK.md) for the pinned
+development workload, correctness gates, scaling cases and timing results.
+
 ## Visualize a training task
 
 After installation, run this example in PowerShell from the repository root.

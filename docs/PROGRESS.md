@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-31, local time in India
 
-**Last completed milestone** — [2.6, scene representation and perception visualization](#milestone-26--scene-representation-and-perception-visualization--2026-12-31)
+**Last completed milestone** — [2.7, perception testing and benchmarking](#milestone-27--perception-testing-and-benchmarking--2026-12-31)
 
-**Status** — Phase 1 benchmark results are preserved. Phase 2 perception
-provides a desktop Inspector and a reusable scene export.
+**Status** — Phases 1 and 2 are complete. Their benchmark results are preserved.
+Phase 3 awaits a separate plan and approval.
 
 ## Verified starting point
 
@@ -479,6 +479,28 @@ NumPy 2.4.6 and Matplotlib 3.11.2. The working tree was dirty at
 `ce33f1015b86d6782a9b92628ff6e0ce5cc19c40`. The source digest was
 `cdc09956c37567842ff57c19697b58a1625601cf7fed77842563c35c604784ee`.
 
+## Milestone 2.7 — Perception testing and benchmarking — 2026-12-31
+
+- Added the [Phase 2 benchmark runner](../scripts/benchmark_phase2.py) with
+  eight pinned development configurations, a warm-up pass, three timing
+  passes, separate correctness checks and synthetic scaling and memory runs.
+  The existing perception components and milestone benchmarks are unchanged.
+- All 270 tests passed. The benchmark checked 19,192 scene interpretations,
+  7,202,837 relationship records and 194,512 shared transform replays with
+  zero failures. Only development tasks and synthetic workloads were used.
+- Published the [Phase 2 report](PHASE2_BENCHMARK.md) with end-to-end and
+  stage latency, candidate and ambiguity counts, worst cases and Phase 3
+  recommendations. Run `python scripts/benchmark_phase2.py` from the project
+  root to reproduce the report and versioned JSON. The measured run ID was
+  `20261230T211141Z-f8ea8c6673a3`.
+
+## Phase 2 closeout
+
+Completed Milestones 2.1–2.7. The [Phase 2 benchmark](PHASE2_BENCHMARK.md)
+records the development correctness gates, observed costs, and the limits
+of the measurements. The Inspector and scene export are available for
+debugging perception.
+
 ## Implementation and experimental status
 
 Grid-level perception, demonstration correspondence and desktop inspection
@@ -496,7 +518,7 @@ under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**Phase 2 — Object-centric perception** continues with a separate plan and approval.
+**Phase 3 — DSL and symbolic program synthesis** awaits a separate plan and approval.
 
 ## Future entries
 
