@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-31, local time in India
 
-**Last completed milestone** — [2.4, spatial relationships](#milestone-24--spatial-relationships--2026-12-31)
+**Last completed milestone** — [2.5, object correspondence and change detection](#milestone-25--object-correspondence-and-change-detection--2026-12-31)
 
 **Status** — Phase 1 benchmark results are preserved. Phase 2 perception
-extracts reconstructable components with exact shape and spatial analysis.
+supports exact shape and spatial analysis and demonstration correspondence.
 
 ## Verified starting point
 
@@ -392,11 +392,58 @@ NumPy 2.4.6 and OpenCV 5.1.0 with one OpenCV thread. The working tree was
 dirty at `785be355ec1de4ffb3fc2551e66d07179158d66a`. The source digest was
 `f76d3b716f7e4bf3c3add664dc48e14c085d33169784ca968582c5613cb91bbf`.
 
+## Milestone 2.5 — Object correspondence and change detection — 2026-12-31
+
+- Added [demonstration correspondence](../src/axiom/perception/correspondence.py)
+  with pooled verified matches, separate change hypotheses and spatial context
+  from mutually unique anchors. See the [coordinate and replay conventions](ARCHITECTURE.md#demonstration-object-correspondence).
+- All 261 tests passed with `python -m pytest -q -W error`. New tests cover
+  unequal canvas sizes, transformation composition, repeated objects, colour
+  conflicts, change hypotheses and answer isolation. `python -m pip check` passed.
+- Verified all 1,034 demonstrations in the pinned development split, including
+  405 with different input and output dimensions, under four segmentation
+  configurations. Results repeated exactly. All 92,864
+  shared orientation replays reproduced the target masks and colours. A
+  direct orientation and colour-map check agreed for 1,225 potential object
+  pairs across 130 representative scene pairs. The official evaluation
+  dataset stayed untouched.
+
+### Correspondence latency and ambiguity
+
+```powershell
+.\.venv\Scripts\python.exe -B scripts\benchmark_correspondence.py --verify
+```
+
+Each grid uses its unique most frequent border colour as background. A tie
+includes all cells. One warm-up pass and three timed passes yielded 3,102
+samples per configuration. Extraction times both scenes, and correspondence
+times the candidate graph and anchor context. Background selection, counts
+and replay verification run outside the timed intervals.
+
+Counts are per pass. Candidate pairs include verified pairs, rigid colour
+conflicts and possible shape changes. Counterpart ambiguity counts demos
+with an object having multiple candidate partners. Orientation ambiguity
+counts demos with a verified pair having multiple transforms. Either
+condition contributes to the final ambiguity count. Latencies are median
+and P95 wall-clock microseconds per demonstration.
+
+| Connectivity | Grouping | Candidate pairs | Verified pairs | Multiple counterparts | Multiple orientations | Either | Extraction median / P95 (µs) | Correspondence median / P95 (µs) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 | `same_colour` | 1,141,996 | 1,141,866 | 616 | 749 | 753 | 154.20 / 735.31 | 377.40 / 3161.31 |
+| 4 | `foreground` | 190,921 | 190,536 | 323 | 391 | 406 | 88.20 / 297.29 | 111.80 / 1187.84 |
+| 8 | `same_colour` | 217,245 | 217,070 | 489 | 654 | 658 | 140.65 / 490.75 | 317.45 / 2242.89 |
+| 8 | `foreground` | 5,619 | 5,230 | 187 | 256 | 269 | 73.50 / 199.56 | 75.35 / 791.16 |
+
+Measured on AMD Ryzen 7 7840HS, Windows AMD64 (10.0.26300), Python 3.11.9,
+NumPy 2.4.6 and OpenCV 5.1.0 with one OpenCV thread. The working tree was
+dirty at `4e8b088f8642ed4f52c95879924b41edb68f63a0`. The source digest was
+`60e9b7d24296bd77a13cbbfc5d7c1576ef9620afa21224dca2c0ee4cee89b923`.
+
 ## Implementation and experimental status
 
-Grid-level perception and spatial relationships are implemented. Trace
-integration, the DSL, search, neural and LLM components, routing and the
-observatory are planned.
+Grid-level perception, spatial relationships and demonstration correspondence
+are implemented. Trace integration, the DSL, search, neural and LLM
+components, routing and the observatory are planned.
 
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.

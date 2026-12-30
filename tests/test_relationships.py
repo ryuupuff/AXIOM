@@ -126,3 +126,12 @@ def test_relationships_from_test_inputs_are_answer_independent() -> None:
         scene = extract_scene(record.task.test_inputs[0], background=0)
         pairs.append(tuple(iter_relationships(scene)))
     assert pairs[0] == pairs[1] and len(pairs[0]) == 3
+
+
+def test_relationship_filter_keeps_order_and_both_endpoint_directions() -> None:
+    scene = extract_scene(_grid("1.2", ".3.", "4.5"), background=0)
+    expected = tuple(
+        pair for pair in iter_relationships(scene) if {pair.first, pair.second} & {1, 3}
+    )
+    assert tuple(iter_relationships(scene, involving={3, 1})) == expected
+    assert tuple(iter_relationships(scene, involving=set())) == ()

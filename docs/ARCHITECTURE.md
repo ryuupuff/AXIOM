@@ -197,6 +197,47 @@ scene's segmentation connectivity. An escape requires an edge-connected
 route to the exterior. The iterator reuses occupied cell coordinates and computes
 distance and diagonal-contact maps once per source. It labels holes on demand.
 
+#### Demonstration object correspondence
+
+Pass the scenes extracted from a solver-visible demonstration to
+`correspond_objects(input_scene, output_scene)`. The result groups compatible
+objects by their exact local pixel layouts. Canonical mask signatures restrict
+the rigid candidates. Each verified group represents every pairing between its
+input and output indices, sharing the compatible orientations and colour maps.
+`iter_candidates()` expands the groups lazily. Groups are ordered by their
+first input and output indices, with ascending indices within each group.
+
+Apply a verified descriptor in this order:
+
+1. Read the source's tight masked raster using zero-based `(row, column)`.
+   Occupied pixels keep their ARC colours and empty positions use a sentinel
+   outside the palette.
+2. Reflect left–right if requested, then rotate counterclockwise by 0, 90, 180
+   or 270 degrees. The oriented tight raster has its own local origin at
+   `(0, 0)`. Descriptors enumerate the non-reflected rotations first, followed
+   by the reflected rotations, in ascending angle order.
+3. Substitute each occupied pixel using the stored colour map. The same
+   source colour must map to the same target colour throughout the object.
+   Several source colours may share a target colour.
+4. Place the oriented raster at the source bounding-box origin plus the
+   descriptor's `(row, column)` offset. A positive offset moves down or right.
+   The source and target canvases can differ in size. `replay_transform`
+   returns the target origin, mask and occupied pixel colours.
+
+The identity orientation with zero offset and identity colour map represents
+an unchanged object. Symmetric orientations and multiple candidate partners
+are retained. Mutually unique verified partners provide anchors. The result
+carries existing spatial relationships to those anchors on both sides.
+
+Heuristic hypotheses have separate records. A colour conflict has matching
+rigid geometry and conflicting pixel-to-pixel colour assignments under every
+matching orientation. A possible shape change requires two objects without
+verified partners, a shared colour and mask intersection-over-union of at
+least one half in the original grid coordinates. Rigid colour conflicts
+remain a separate case. An object with zero verified or heuristic candidates
+is a possible addition or removal. More than one verified target for an
+input is possible duplication, including cases with competing sources.
+
 Use only solver-visible grids as inputs. The scene stores a read-only snapshot
 alongside the objects. Trace integration is later Phase 2 work.
 

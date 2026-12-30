@@ -2,6 +2,10 @@
 
 from .background import detect_background
 from .components import extract_scene
+from .correspondence import (
+    AnchorContext, ColourConflict, Correspondence, OrientedColourMap, ShapeChange,
+    VerifiedCandidate, VerifiedGroup, VerifiedTransform, correspond_objects, replay_transform,
+)
 from .models import BackgroundCandidates, Component, Connectivity, Grouping, Scene
 from .relationships import ObjectRelationship, iter_relationships
 from .shapes import (
@@ -12,6 +16,8 @@ from .shapes import (
 __all__ = [
     "BackgroundCandidates", "Component", "Connectivity", "Grouping", "Scene",
     "ObjectRelationship", "Orientation", "ShapeKind", "ShapeSignature", "ShapeSymmetry",
+    "AnchorContext", "ColourConflict", "Correspondence", "OrientedColourMap", "ShapeChange",
+    "VerifiedCandidate", "VerifiedGroup", "VerifiedTransform", "correspond_objects", "replay_transform",
     "classify_shape", "detect_background", "extract_scene", "iter_relationships", "shape_signature",
     "shape_symmetry", "shapes_match",
 ]

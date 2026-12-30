@@ -1,6 +1,6 @@
 """Exact spatial relationships between components of the same ARC scene."""
 
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from functools import cache
 from math import hypot
@@ -100,11 +100,17 @@ def _pair_contacts(
     )
 
 
-def iter_relationships(scene: Scene) -> Iterator[ObjectRelationship]:
-    """Yield one relationship per distinct pair in lexicographic index order."""
+def iter_relationships(
+    scene: Scene, *, involving: Collection[int] | None = None,
+) -> Iterator[ObjectRelationship]:
+    """Yield ordered pairs, optionally restricted to pairs touching selected indices."""
     objects = scene.objects
-    if len(objects) < 2:
+    if len(objects) < 2 or (involving is not None and not involving):
         return
+    selected = None if involving is None else frozenset(involving)
+    ordered = () if selected is None else tuple(sorted(selected))
+    if ordered and (ordered[0] < 0 or ordered[-1] >= len(objects)):
+        raise ValueError("Relationship index is outside the scene")
 
     cells = tuple(map(_occupied_cells, objects))
     all_rows = np.concatenate([rows for rows, _ in cells])
@@ -126,8 +132,14 @@ def iter_relationships(scene: Scene) -> Iterator[ObjectRelationship]:
         return label != 0 and bool(np.all(labels_at_object == label))
 
     for first, source in enumerate(objects[:-1]):
+        if selected is None or first in selected:
+            seconds = range(first + 1, len(objects))
+        else:
+            seconds = tuple(index for index in ordered if index > first)
+        if not seconds:
+            continue
         distances, diagonals = _pair_contacts(scene.shape, cells[first], (all_rows, all_columns), starts)
-        for second in range(first + 1, len(objects)):
+        for second in seconds:
             target = objects[second]
             row = target.centroid[0] - source.centroid[0]
             column = target.centroid[1] - source.centroid[1]
