@@ -102,6 +102,38 @@ object with eight-neighbor connectivity or two with four-neighbor connectivity.
 Record connectivity, background choice, masks, colors, areas, bounding boxes
 and spatial relationships so segmentation mistakes can be investigated.
 
+Milestone 2.1 implements grid-level perception in `axiom.perception`.
+`detect_background(grid)` reports all colours tied for the highest frequency
+on the border and across the whole grid. These are separate hypotheses. Each
+border cell counts once. Pass a chosen colour to `extract_scene`, or pass
+`None` to include every cell. Each scene also records the available hypotheses.
+
+```python
+from axiom.perception import detect_background, extract_scene
+
+hypotheses = detect_background(grid)
+scenes = [
+    extract_scene(grid, background=colour, connectivity=4, grouping="same_colour")
+    for colour in sorted(set(hypotheses.border) | set(hypotheses.whole_grid))
+]
+scenes.append(extract_scene(grid, background=None, connectivity=8, grouping="foreground"))
+rebuilt = scenes[-1].reconstruct()
+```
+
+The `same_colour` setting extracts components separately for each colour.
+The `foreground` setting lets adjacent cells of different colours share an
+object. Both settings support 4- and 8-connectivity. Objects are ordered by
+their first occupied cell in row-major order. Bounding boxes use
+`(top, left, bottom, right)` with exclusive bottom and right edges.
+Each object holds a read-only mask and the original colours at its true
+cells in row-major order. Reconstruction fills a canvas of the recorded
+dimensions with the chosen background and paints object pixels through their
+masks. With `background=None`, the objects cover the entire canvas.
+
+Use only solver-visible grids as inputs. The scene stores a read-only snapshot
+alongside the objects. Spatial relationships and trace integration are later
+Phase 2 work.
+
 ### DSL, search and verification
 
 Represent transformations as typed programs over grids, objects and collections.

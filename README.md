@@ -276,7 +276,7 @@ For a headless check, replace `plt.show()` with `fig.canvas.draw()` followed by
 ## Dependency snapshot
 
 [`pyproject.toml`](pyproject.toml) declares direct requirements.
-[`requirements-dev.txt`](requirements-dev.txt) pins NumPy, Matplotlib, pytest and their dependencies
+[`requirements-dev.txt`](requirements-dev.txt) pins NumPy, OpenCV, Matplotlib, pytest and their dependencies
 for Windows and Python 3.11. The snapshot excludes the editable project,
 bootstrap tools and isolated build dependencies. It does not pin artifact hashes.
 

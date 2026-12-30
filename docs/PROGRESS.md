@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-30, local time in India
 
-**Last completed milestone** — [1.7, benchmark reporting](../ROADMAP.md#phase-1--engineering-foundations)
+**Last completed milestone** — [2.1, background detection and connected component extraction](#milestone-21--background-detection-and-connected-component-extraction--2026-12-30)
 
-**Status** — Phase 1 checks passed. Benchmark reports reproduce the recorded
-baseline scores on both training partitions. Phase 2 has not started.
+**Status** — Phase 1 benchmark results are preserved. Phase 2 perception now
+extracts components and reconstructs the original grid from object data.
 
 ## Verified starting point
 
@@ -240,11 +240,35 @@ CPU time covers the evaluation process, including loading and scoring.
 | Development | 8/320 (2.50%) | 312/320 (97.50%) | 0 | 8 | 34.85 µs | 109.375 ms |
 | Internal validation | 3/80 (3.75%) | 77/80 (96.25%) | 0 | 3 | 35.35 µs | 46.875 ms |
 
+## Milestone 2.1 — Background detection and connected component extraction — 2026-12-30
+
+- Added [grid-only perception](../src/axiom/perception/) with separate border
+  and whole-grid background hypotheses, both connectivity options and
+  same-colour or mixed-colour components. Reconstruction uses the selected
+  background, object masks and original object pixels. See the
+  [API example](ARCHITECTURE.md#perception-and-representation).
+- Verified 2,399 solver-visible grids from the 320 pinned development tasks.
+  For each grid, checked both connectivity options and grouping modes with
+  every proposed background and with all cells included. Across 21,116
+  interpretations, checked exact reconstruction, disjoint masks, pixel values
+  and identical repeated extraction. This checks representation fidelity.
+  Official evaluation files stayed untouched.
+- All 180 tests passed with `python -m pytest -q -W error`, including 26
+  [perception tests](../tests/test_perception.py). Editable installation and
+  `python -m pip check` passed with Python 3.11.9, NumPy 2.4.6 and
+  `opencv-python==5.1.0.95`. The Phase 1 benchmark artifacts were unchanged.
+
+Repeat the development check with `load_split(Path("datasets/ARC-AGI"), "development")`.
+For each demonstration input and output and each test input, pass the union of
+border and whole-grid candidates plus `None` as backgrounds. For each
+background, run both grouping modes at 4- and 8-connectivity and compare
+`scene.reconstruct()` cell for cell with the source. Check repeated scenes
+for the same object order, masks and pixel values.
+
 ## Implementation and experimental status
 
-No perception module, DSL, search engine, neural model, LLM integration,
-adaptive router, trace recorder, backend
-or frontend has been implemented.
+Grid-level perception is implemented. Spatial relationships, the DSL, search,
+neural and LLM components, routing, traces and the observatory are planned.
 
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
@@ -257,7 +281,7 @@ under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**Phase 2 — Object-centric perception** awaits a separate plan and approval.
+**Phase 2 — Object-centric perception** continues with a separate plan and approval.
 
 ## Future entries
 
