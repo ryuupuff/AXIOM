@@ -15,7 +15,7 @@ from .models import Component, Connectivity, Grouping, Scene
 def _components(
     grid: Grid, foreground: NDArray[np.bool_], connectivity: Connectivity,
 ) -> Iterator[Component]:
-    count, labels, stats, _ = cv2.connectedComponentsWithStats(
+    count, labels, stats, centroids = cv2.connectedComponentsWithStats(
         foreground.astype(np.uint8), connectivity=connectivity,
     )
     for label in range(1, count):
@@ -23,10 +23,15 @@ def _components(
         bottom, right = top + height, left + width
         mask = labels[top:bottom, left:right] == label
         pixels = grid[top:bottom, left:right][mask]
-        colours = tuple(map(int, np.unique(pixels)))
+        colour_counts = tuple(map(int, np.bincount(pixels, minlength=10)))
+        colours = tuple(colour for colour, frequency in enumerate(colour_counts) if frequency)
+        column, row = map(float, centroids[label])
         mask.setflags(write=False)
         pixels.setflags(write=False)
-        yield Component((top, left, bottom, right), mask, pixels, colours, area)
+        yield Component(
+            bbox=(top, left, bottom, right), mask=mask, pixels=pixels,
+            colours=colours, area=area, centroid=(row, column), colour_counts=colour_counts,
+        )
 
 
 def _first_cell(component: Component) -> tuple[int, int]:

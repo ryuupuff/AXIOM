@@ -29,6 +29,34 @@ class Component:
     pixels: NDArray[np.uint8]  # One colour per true mask cell, in row-major order.
     colours: tuple[int, ...]
     area: int
+    centroid: tuple[float, float]  # Row and column in the original grid.
+    colour_counts: tuple[int, ...]  # Indexed by ARC colour 0–9.
+
+    @property
+    def height(self) -> int:
+        top, _, bottom, _ = self.bbox
+        return bottom - top
+
+    @property
+    def width(self) -> int:
+        _, left, _, right = self.bbox
+        return right - left
+
+    @property
+    def aspect_ratio(self) -> float:
+        """Return bounding box width divided by height."""
+        return self.width / self.height
+
+    @property
+    def fill_ratio(self) -> float:
+        """Return the fraction of the bounding box occupied by this object."""
+        return self.area / (self.width * self.height)
+
+    @property
+    def dominant_colours(self) -> tuple[int, ...]:
+        """Return all most frequent colours, in ascending order."""
+        maximum = max(self.colour_counts)
+        return tuple(colour for colour in self.colours if self.colour_counts[colour] == maximum)
 
 
 @dataclass(frozen=True, slots=True, eq=False)

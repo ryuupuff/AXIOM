@@ -130,6 +130,27 @@ cells in row-major order. Reconstruction fills a canvas of the recorded
 dimensions with the chosen background and paints object pixels through their
 masks. With `background=None`, the objects cover the entire canvas.
 
+#### Object descriptors
+
+Grid coordinates are zero-based `(row, column)`. Rows increase downward and
+columns increase to the right, with integer coordinates at cell centres.
+Bounding boxes include top and left and exclude bottom and right.
+
+| Property | Definition |
+| --- | --- |
+| `height`, `width` | Bounding box row and column spans in cells. |
+| `area` | Number of occupied cells in the mask. |
+| `centroid` | Mean of the occupied cell coordinates, in original grid coordinates. It can be fractional or lie inside a hole. |
+| `aspect_ratio` | Width divided by height. |
+| `fill_ratio` | Area divided by bounding box area. |
+| `colour_counts` | Ten counts, indexed by ARC colour 0–9. Only original object pixels contribute. |
+| `colours`, `dominant_colours` | Present colours and the colours tied for the highest count, respectively. Both are ordered by ascending colour. |
+
+The extractor uses OpenCV's existing area, bounding box and centroid. One NumPy
+histogram per object also supplies its colour list and dominant colours. Height,
+width and ratios are derived from the stored geometry. A scene with all cells
+excluded by its selected background has an empty object list.
+
 Use only solver-visible grids as inputs. The scene stores a read-only snapshot
 alongside the objects. Spatial relationships and trace integration are later
 Phase 2 work.

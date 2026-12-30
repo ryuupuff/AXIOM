@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-30, local time in India
 
-**Last completed milestone** — [2.1, background detection and connected component extraction](#milestone-21--background-detection-and-connected-component-extraction--2026-12-30)
+**Last completed milestone** — [2.2, object property extraction](#milestone-22--object-property-extraction--2026-12-30)
 
-**Status** — Phase 1 benchmark results are preserved. Phase 2 perception now
-extracts components and reconstructs the original grid from object data.
+**Status** — Phase 1 benchmark results are preserved. Phase 2 perception
+extracts reconstructable components with geometry and colour descriptors.
 
 ## Verified starting point
 
@@ -264,6 +264,51 @@ border and whole-grid candidates plus `None` as backgrounds. For each
 background, run both grouping modes at 4- and 8-connectivity and compare
 `scene.reconstruct()` cell for cell with the source. Check repeated scenes
 for the same object order, masks and pixel values.
+
+## Milestone 2.2 — Object property extraction — 2026-12-30
+
+- Added [descriptor definitions and coordinate conventions](ARCHITECTURE.md#object-descriptors).
+  Centroids reuse OpenCV output. Dimensions and ratios reuse bounding boxes
+  and areas. Colour lists and dominant colours come from one histogram per object.
+- All 184 tests passed with `python -m pytest -q -W error`. The perception tests
+  cover single cells, thin objects, holes, empty scenes, colour ties,
+  reconstruction and answer isolation. `python -m pip check` passed.
+- Verified 169,295 components across 21,116 interpretations of all 2,399
+  solver-visible grids on the pinned development split. Used both connectivity
+  and grouping modes with every background alternative, including `None`.
+  Checked masks, independent colour counts, geometry, exact reconstruction and
+  deterministic repeats. The largest centroid difference against cell-coordinate
+  averages was 3.55 × 10⁻¹⁵ cells. Official evaluation files stayed untouched.
+
+### Extraction latency reference
+
+Run from the repository root to emit a JSON report with the split revision,
+manifest digest, code identity, hardware, software and samples per configuration.
+
+```powershell
+.\.venv\Scripts\python.exe -B scripts\benchmark_perception.py
+```
+
+Each configuration used 5,279 grid and background cases, counting each
+solver-visible grid occurrence separately, with one warm-up pass and three
+timed passes. The benchmark measures `extract_scene` wall time, including
+input validation, background hypotheses and stored descriptors. Case preparation,
+loading, post-extraction verification and access to derived properties are
+outside the timed interval.
+
+| Connectivity | Grouping | Samples | Median (µs) | P95 (µs) |
+| --- | --- | ---: | ---: | ---: |
+| 4 | `same_colour` | 15,837 | 94.00 | 688.80 |
+| 4 | `foreground` | 15,837 | 34.10 | 130.42 |
+| 8 | `same_colour` | 15,837 | 81.10 | 372.90 |
+| 8 | `foreground` | 15,837 | 33.70 | 98.42 |
+
+Measured on AMD Ryzen 7 7840HS, Windows AMD64 (10.0.26300), Python 3.11.9,
+NumPy 2.4.6 and OpenCV 5.1.0 with one OpenCV thread.
+The working tree was dirty at `3d1180f5b94572eaf0861722092a35920bb26494`.
+The source digest was
+`a9d2dfc05218d51a6058b4f07237c4e520d5c93cb03f0c8a397cb33e4c44c2b1`.
+Use the same workload, timing scope and environment for future comparisons.
 
 ## Implementation and experimental status
 
