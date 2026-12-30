@@ -1,11 +1,11 @@
 # AXIOM development progress
 
-**Last inspection** — 2026-12-30, local time in India
+**Last inspection** — 2026-12-31, local time in India
 
-**Last completed milestone** — [2.3, shape recognition, symmetry and shape matching](#milestone-23--shape-recognition-symmetry-and-shape-matching--2026-12-30)
+**Last completed milestone** — [2.4, spatial relationships](#milestone-24--spatial-relationships--2026-12-31)
 
 **Status** — Phase 1 benchmark results are preserved. Phase 2 perception
-extracts reconstructable components and supports exact shape analysis.
+extracts reconstructable components with exact shape and spatial analysis.
 
 ## Verified starting point
 
@@ -350,10 +350,53 @@ NumPy 2.4.6 and OpenCV 5.1.0 with one OpenCV thread. The working tree was
 dirty at `fba5f9f2a06904e35986dd4d7ee9ae02a71b7f8a`. The source digest was
 `597ef8d1d750250e10f95930e34e462b416ca7f7f846e77e81c45903217217de`.
 
+## Milestone 2.4 — Spatial relationships — 2026-12-31
+
+- Added [pairwise relationships](../src/axiom/perception/relationships.py)
+  for contact, distance, position, alignment, bounding-box containment and
+  mask enclosure. Pairs stream in scene index order. See the
+  [relationship definitions](ARCHITECTURE.md#spatial-relationships).
+- All 242 tests passed with `python -m pytest -q -W error`, including 24 new
+  [relationship tests](../tests/test_relationships.py). `python -m pip check`
+  passed with the existing dependencies.
+- Verified all 21,116 interpretations of the 2,399 pinned development grids
+  across both connectivities, both grouping modes and every background
+  alternative. Each scene reconstructed exactly. All 8,209,779 pairs had the
+  expected indices and repeated deterministically. Direct cell and flood-fill
+  checks agreed for 118,926 pairs, including the first, middle and last pair
+  of each applicable scene and every reported box containment. The official
+  evaluation dataset stayed untouched.
+
+### Relationship analysis latency
+
+```powershell
+.\.venv\Scripts\python.exe -B scripts\benchmark_perception.py --relationships
+```
+
+The run used the same 5,279 grid and background cases per configuration as
+Milestone 2.2. One warm-up pass and three timed passes yielded 15,837 scene
+samples per configuration for each stage. Relationship timing consumes every
+pair from a pre-extracted scene and includes empty and single-object scenes.
+Pairs per pass describe each configuration's workload. Times are wall-clock
+microseconds per scene.
+
+| Connectivity | Grouping | Pairs per pass | Extraction median | Extraction P95 | Relationships median | Relationships P95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 4 | `same_colour` | 6,101,059 | 77.60 | 518.00 | 214.90 | 5975.98 |
+| 4 | `foreground` | 334,036 | 33.20 | 124.50 | 1.00 | 483.88 |
+| 8 | `same_colour` | 1,726,939 | 71.70 | 359.16 | 175.90 | 2365.82 |
+| 8 | `foreground` | 47,745 | 25.60 | 75.42 | 0.90 | 270.12 |
+
+Measured on AMD Ryzen 7 7840HS, Windows AMD64 (10.0.26300), Python 3.11.9,
+NumPy 2.4.6 and OpenCV 5.1.0 with one OpenCV thread. The working tree was
+dirty at `785be355ec1de4ffb3fc2551e66d07179158d66a`. The source digest was
+`f76d3b716f7e4bf3c3add664dc48e14c085d33169784ca968582c5613cb91bbf`.
+
 ## Implementation and experimental status
 
-Grid-level perception is implemented. Spatial relationships, the DSL, search,
-neural and LLM components, routing, traces and the observatory are planned.
+Grid-level perception and spatial relationships are implemented. Trace
+integration, the DSL, search, neural and LLM components, routing and the
+observatory are planned.
 
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.

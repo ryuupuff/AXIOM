@@ -1,7 +1,9 @@
-"""Measure extraction and optional shape analysis on the pinned development partition."""
+"""Measure extraction and optional scene analysis on the pinned development partition."""
 
 import argparse
 import json
+from collections import deque
+from collections.abc import Callable
 from pathlib import Path
 from time import perf_counter_ns
 
@@ -11,7 +13,7 @@ import numpy as np
 from axiom.data import Grid, load_split
 from axiom.evaluation.reporting import configuration
 from axiom.perception import (
-    Connectivity, Grouping, Scene, classify_shape, detect_background, extract_scene,
+    Connectivity, Grouping, Scene, classify_shape, detect_background, extract_scene, iter_relationships,
     shape_signature, shape_symmetry,
 )
 
@@ -61,8 +63,13 @@ def _analyze_shapes(scene: Scene) -> None:
             )
 
 
-def measure_shapes(
+def _analyze_relationships(scene: Scene) -> None:
+    deque(iter_relationships(scene), maxlen=0)
+
+
+def measure_analysis(
     cases: list[tuple[Grid, int | None]], connectivity: Connectivity, grouping: Grouping,
+    analyze: Callable[[Scene], None],
 ) -> dict[str, float | int | str]:
     samples_ns = []
     for pass_index in range(REPETITIONS + 1):
@@ -71,10 +78,10 @@ def measure_shapes(
                 grid, background=background, connectivity=connectivity, grouping=grouping,
             )
             if pass_index == 0:
-                _analyze_shapes(scene)
+                analyze(scene)
                 continue
             start = perf_counter_ns()
-            _analyze_shapes(scene)
+            analyze(scene)
             samples_ns.append(perf_counter_ns() - start)
     return _summarize(samples_ns, connectivity, grouping)
 
@@ -82,6 +89,7 @@ def measure_shapes(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--shapes", action="store_true", help="Also time shape analysis per scene")
+    parser.add_argument("--relationships", action="store_true", help="Also time all object pairs per scene")
     args = parser.parse_args()
 
     tasks = load_split(Path("datasets/ARC-AGI"), "development")
@@ -125,7 +133,17 @@ def main() -> None:
             "scope": "per scene, excluding extraction",
             "workload": "classify, then symmetry and full canonical signature in both colour modes",
             "results": [
-                measure_shapes(cases, connectivity, grouping)
+                measure_analysis(cases, connectivity, grouping, _analyze_shapes)
+                for connectivity in (4, 8)
+                for grouping in ("same_colour", "foreground")
+            ],
+        }
+    if args.relationships:
+        report["relationship_analysis"] = {
+            "scope": "per scene, excluding extraction",
+            "workload": "consume every pairwise relationship without retaining the records",
+            "results": [
+                measure_analysis(cases, connectivity, grouping, _analyze_relationships)
                 for connectivity in (4, 8)
                 for grouping in ("same_colour", "foreground")
             ],

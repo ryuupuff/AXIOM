@@ -177,9 +177,28 @@ smallest `(height, width, cell bytes)` among the allowed transforms.
 Shape helpers run on demand and take individual components. Matching
 requires exact size, occupancy and, when requested, colour placement.
 
+#### Spatial relationships
+
+`iter_relationships(scene)` yields immutable records in lexicographic
+`(first, second)` index order with `first < second`. Indices refer to
+`scene.objects`. A scene with fewer than two objects yields no records.
+
+| Relationship | Definition |
+| --- | --- |
+| Edge and diagonal contact | Independent flags. An occupied cell pair shares an edge when the offsets are one cell on one axis and zero on the other. Diagonal contact requires a one-cell offset on both axes. |
+| Relative position and alignment | Subtract the first centroid from the second along each axis. Positive offsets mean below and right. Horizontal alignment compares rows and vertical alignment compares columns, with a tolerance of 10⁻⁹ cells. |
+| Distances | Euclidean distance between centroids and minimum Manhattan distance between occupied cell centres, in grid cells. |
+| Bounding-box containment | Test each direction separately. The inner box can share edges with the outer box. |
+| Enclosure | Every occupied cell of the inner object lies in the same bounded 4-connected region of the outer mask's complement. |
+
+Enclosure treats the outer object as the only barrier. A padded exterior
+identifies regions with a four-neighbour escape path, independent of the
+scene's segmentation connectivity. An escape requires an edge-connected
+route to the exterior. The iterator reuses occupied cell coordinates and computes
+distance and diagonal-contact maps once per source. It labels holes on demand.
+
 Use only solver-visible grids as inputs. The scene stores a read-only snapshot
-alongside the objects. Spatial relationships and trace integration are later
-Phase 2 work.
+alongside the objects. Trace integration is later Phase 2 work.
 
 ### DSL, search and verification
 
