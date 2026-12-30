@@ -151,6 +151,32 @@ histogram per object also supplies its colour list and dominant colours. Height,
 width and ratios are derived from the stored geometry. A scene with all cells
 excluded by its selected background has an empty object list.
 
+#### Shape analysis
+
+`classify_shape(component)` uses exact occupancy. It checks for a single
+cell, a filled horizontal or vertical line, a filled square or rectangle,
+a complete 45-degree diagonal line, then a rectangular frame with a one-cell
+border and empty interior. The remaining masks are `irregular`.
+
+`shape_symmetry(component)` compares cells across the horizontal axis
+(top and bottom) and vertical axis (left and right). It checks the two
+diagonals on square masks and returns the matching nonidentity rotations
+from 90, 180 and 270 degrees counterclockwise. Set `colour_aware=True` to
+require symmetry of the original colour layout as well as occupancy.
+
+`shape_signature` uses the tight object box as its origin, so translated
+copies have the same key. Each key contains the matching policy, dimensions
+and row-major cell bytes. Mask keys encode absence and presence as 0 and 1.
+Colour-aware keys store the original ARC colour and use 10 for empty cells.
+The `exact` policy keeps the orientation. The `rotations` policy uses all
+four right-angle orientations. The `rotations_and_reflections` policy also
+includes their reflected forms. Canonicalization takes the lexicographically
+smallest `(height, width, cell bytes)` among the allowed transforms.
+`shapes_match` compares two keys under the same policy.
+
+Shape helpers run on demand and take individual components. Matching
+requires exact size, occupancy and, when requested, colour placement.
+
 Use only solver-visible grids as inputs. The scene stores a read-only snapshot
 alongside the objects. Spatial relationships and trace integration are later
 Phase 2 work.

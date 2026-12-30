@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-30, local time in India
 
-**Last completed milestone** — [2.2, object property extraction](#milestone-22--object-property-extraction--2026-12-30)
+**Last completed milestone** — [2.3, shape recognition, symmetry and shape matching](#milestone-23--shape-recognition-symmetry-and-shape-matching--2026-12-30)
 
 **Status** — Phase 1 benchmark results are preserved. Phase 2 perception
-extracts reconstructable components with geometry and colour descriptors.
+extracts reconstructable components and supports exact shape analysis.
 
 ## Verified starting point
 
@@ -309,6 +309,46 @@ The working tree was dirty at `3d1180f5b94572eaf0861722092a35920bb26494`.
 The source digest was
 `a9d2dfc05218d51a6058b4f07237c4e520d5c93cb03f0c8a397cb33e4c44c2b1`.
 Use the same workload, timing scope and environment for future comparisons.
+
+## Milestone 2.3 — Shape recognition, symmetry and shape matching — 2026-12-30
+
+- Added [exact shape helpers](../src/axiom/perception/shapes.py) over component
+  masks and pixels. They cover simple shape classes, grid symmetries and
+  reusable mask-only or colour-aware keys for exact, rotated or reflected
+  matching. See the [definitions](ARCHITECTURE.md#shape-analysis).
+- All 218 tests passed with `python -m pytest -q -W error`, including 34 new
+  [shape tests](../tests/test_shapes.py). These cover translation, chirality,
+  holes, black pixels, colour arrangement and answer isolation.
+- All 21,116 interpretations of the 2,399 pinned development grids reconstructed
+  exactly and repeated deterministically, yielding 169,295 component
+  occurrences. Checked the 11,655 distinct normalized colour patterns in both
+  colour modes against direct NumPy rotations, flips and equality checks.
+  Official evaluation files stayed untouched.
+
+### Shape analysis latency
+
+```powershell
+.\.venv\Scripts\python.exe -B scripts\benchmark_perception.py --shapes
+```
+
+The run used the Milestone 2.2 protocol with one warm-up pass, three timed
+passes and 15,837 samples per configuration for each stage. Shape analysis
+operates on an extracted scene and measures classification, symmetry and full
+rotation/reflection signatures for each component. Symmetry and signatures
+run in both colour modes. All timing values below are wall-clock microseconds
+per scene.
+
+| Connectivity | Grouping | Extraction median | Extraction P95 | Shape median | Shape P95 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 4 | `same_colour` | 64.00 | 440.74 | 192.20 | 2085.64 |
+| 4 | `foreground` | 24.60 | 90.50 | 44.80 | 400.66 |
+| 8 | `same_colour` | 57.70 | 251.90 | 157.50 | 1152.10 |
+| 8 | `foreground` | 24.10 | 65.00 | 43.90 | 237.04 |
+
+Measured on AMD Ryzen 7 7840HS, Windows AMD64 (10.0.26300), Python 3.11.9,
+NumPy 2.4.6 and OpenCV 5.1.0 with one OpenCV thread. The working tree was
+dirty at `fba5f9f2a06904e35986dd4d7ee9ae02a71b7f8a`. The source digest was
+`597ef8d1d750250e10f95930e34e462b416ca7f7f846e77e81c45903217217de`.
 
 ## Implementation and experimental status
 
