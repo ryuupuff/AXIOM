@@ -113,12 +113,20 @@ class Correspondence:
             for group in self.verified if len(group.orientations) > 1
         )
 
-    def iter_candidates(self) -> Iterator[VerifiedCandidate]:
+    def iter_candidates(
+        self, *, input_index: int | None = None, output_index: int | None = None,
+    ) -> Iterator[VerifiedCandidate]:
         """Expand verified groups lazily in group order, then input and output order."""
         for group in self.verified:
-            for source in group.inputs:
+            if input_index is not None and input_index not in group.inputs:
+                continue
+            if output_index is not None and output_index not in group.outputs:
+                continue
+            sources = group.inputs if input_index is None else (input_index,)
+            targets = group.outputs if output_index is None else (output_index,)
+            for source in sources:
                 row, column = self.input_origins[source]
-                for target in group.outputs:
+                for target in targets:
                     out_row, out_column = self.output_origins[target]
                     offset = (out_row - row, out_column - column)
                     yield VerifiedCandidate(

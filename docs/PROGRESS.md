@@ -2,10 +2,10 @@
 
 **Last inspection** — 2026-12-31, local time in India
 
-**Last completed milestone** — [2.5, object correspondence and change detection](#milestone-25--object-correspondence-and-change-detection--2026-12-31)
+**Last completed milestone** — [2.6, scene representation and perception visualization](#milestone-26--scene-representation-and-perception-visualization--2026-12-31)
 
 **Status** — Phase 1 benchmark results are preserved. Phase 2 perception
-supports exact shape and spatial analysis and demonstration correspondence.
+provides a desktop Inspector and a reusable scene export.
 
 ## Verified starting point
 
@@ -439,9 +439,49 @@ NumPy 2.4.6 and OpenCV 5.1.0 with one OpenCV thread. The working tree was
 dirty at `4e8b088f8642ed4f52c95879924b41edb68f63a0`. The source digest was
 `60e9b7d24296bd77a13cbbfc5d7c1576ef9620afa21224dca2c0ee4cee89b923`.
 
+## Milestone 2.6 — Scene representation and perception visualization — 2026-12-31
+
+- Added a [GUI-independent scene serializer](../src/axiom/perception/serialization.py)
+  and a [Perception Inspector](../README.md#inspect-perception) mode for the
+  existing Matplotlib explorer. Object selection drives relationship and
+  correspondence overlays. Exports include the active grid and any enabled
+  applicable analyses. Verified and heuristic links have distinct labels
+  and line styles.
+- All 269 tests passed with `python -m pytest -q -W error`. Tests cover
+  reconstructing exported scenes, selection coordinates, cache invalidation,
+  matching, reset and JSON export. Test inputs remain isolated from expected
+  outputs. The official evaluation dataset stayed untouched.
+- Exercised a live TkAgg window with native Tk events and visually reviewed
+  the renders at full and reduced sizes. Checked task and entry navigation,
+  selection across unequal grid dimensions, overlays, ambiguous match
+  browsing, reset and JSON export from the second test input.
+
+### Inspector performance
+
+```powershell
+.\.venv\Scripts\python.exe -B scripts\benchmark_inspector.py
+```
+
+Measured the first demonstration of the first 24 sorted development tasks
+at the default segmentation and 1320 × 800 pixels. The first display
+rebuilds the focused view in an existing window. Display and redraw include
+synchronous Agg rendering. The two analysis timings exclude rendering.
+
+| Operation | Samples | Median (ms) | P95 (ms) |
+| --- | ---: | ---: | ---: |
+| First focused display | 24 | 77.35 | 98.89 |
+| Cached redraw | 24 | 62.09 | 73.03 |
+| Selected-object relationships | 24 | 0.23 | 0.42 |
+| Demonstration correspondence | 24 | 0.49 | 2.18 |
+
+Measured on AMD Ryzen 7 7840HS, Windows AMD64 (10.0.26300), Python 3.11.9,
+NumPy 2.4.6 and Matplotlib 3.11.2. The working tree was dirty at
+`ce33f1015b86d6782a9b92628ff6e0ce5cc19c40`. The source digest was
+`cdc09956c37567842ff57c19697b58a1625601cf7fed77842563c35c604784ee`.
+
 ## Implementation and experimental status
 
-Grid-level perception, spatial relationships and demonstration correspondence
+Grid-level perception, demonstration correspondence and desktop inspection
 are implemented. Trace integration, the DSL, search, neural and LLM
 components, routing and the observatory are planned.
 

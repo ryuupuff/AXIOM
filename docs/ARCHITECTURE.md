@@ -238,8 +238,27 @@ remain a separate case. An object with zero verified or heuristic candidates
 is a possible addition or removal. More than one verified target for an
 input is possible duplication, including cases with competing sources.
 
-Use only solver-visible grids as inputs. The scene stores a read-only snapshot
-alongside the objects. Trace integration is later Phase 2 work.
+#### Scene serialization and inspection
+
+`scene_to_dict` in `axiom.perception.serialization` produces a deterministic
+JSON-ready mapping independent of Matplotlib. Schema version 1 stores the
+raw grid, dimensions, segmentation choices and background hypotheses.
+Zero-based object IDs follow scene order. Masks use local bounding-box
+coordinates and pixels follow occupied cells in row-major order. The selected
+background and object data suffice to reconstruct the canvas.
+
+Callers can include shape descriptors, relationship records and grouped
+demonstration correspondence. Relations reference the scene's object IDs.
+Correspondence references indices in each demonstration scene and keeps
+verified groups separate from colour conflicts and possible shape changes.
+
+The Matplotlib Inspector shares the solver-only task interface and grid
+renderer with the overview. It keeps the focused scenes and computes
+relationships for the selected object and correspondence for the current
+demonstration on demand. Grid or segmentation changes invalidate the relevant
+cache. The renderer maps cell centres to `(column + 0.5, row + 0.5)`.
+Test entries contain only the input scene. Structured reasoning traces are
+planned separately.
 
 ### DSL, search and verification
 

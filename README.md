@@ -246,6 +246,27 @@ the verification step above.
   examples from left to right, then down. Dimensions are rows × columns.
   Highlighted test inputs show `?` in place of each expected output.
 
+### Inspect perception
+
+```powershell
+.\.venv\Scripts\python.exe -m axiom.explorer --inspect
+```
+
+- Use **Entry** to step through demonstrations and test inputs. Click a cell
+  to select the active grid and inspect the object at that cell.
+- Enter `border`, `whole`, `none`, or a colour from `0` to `9` in
+  **Background**, then press Enter. The inferred choices use a unique
+  most-frequent colour. Ties include all cells. **Reset settings** restores
+  border inference on both grids, 4-connectivity and grouping by colour.
+- Toggle **Masks**, **Boxes**, **Centroids**, **Relations**, and **Matches**
+  in the sidebar. Relations show up to 16 nearest links for the selected
+  object. **Match** and **Transform** browse alternatives in demonstrations.
+  Solid green links mark verified matches, and dashed amber links mark
+  heuristic hypotheses.
+- **Export scene JSON** saves the active grid with its segmentation, objects,
+  shape descriptors and applicable enabled analyses in `runs/inspector/`.
+  Each export gets a new filename. Test exports contain only the test input.
+
 ## Visualize a training task
 
 After installation, run this example in PowerShell from the repository root.

@@ -1,5 +1,6 @@
-"""Browse ARC-AGI-1 training tasks with python -m axiom.explorer."""
+"""Browse or inspect ARC-AGI-1 training tasks with python -m axiom.explorer."""
 
+import argparse
 from math import ceil
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from matplotlib.patches import Rectangle
 from matplotlib.widgets import Button, TextBox
 
 from .data import SolverTask, load_training_tasks
+from .inspector import PerceptionInspector
 from .visualization import (
     _ACCENT, _INK, _MUTED, _PAPER, _dimensions, _draw_grid, _task_pairs,
 )
@@ -58,7 +60,10 @@ def _draw_cards(panel: Axes, task: SolverTask) -> None:
 class DatasetExplorer:
     """Keep the widgets and current position together for the window lifetime."""
 
-    def __init__(self, tasks: dict[str, SolverTask]) -> None:
+    def __init__(
+        self, tasks: dict[str, SolverTask], *, inspect: bool = False,
+        export_dir: Path = Path("runs/inspector"),
+    ) -> None:
         if not tasks:
             raise ValueError("No training tasks to browse")
         if not all(isinstance(task, SolverTask) for task in tasks.values()):
@@ -67,9 +72,10 @@ class DatasetExplorer:
         self._ids = sorted(tasks)
         self.index = 0
         with plt.rc_context({"toolbar": "None"}):
-            self.figure = plt.figure(figsize=(11.6, 6.6), facecolor=_PAPER)
+            self.figure = plt.figure(figsize=(13.2, 8.0) if inspect else (11.6, 6.6), facecolor=_PAPER)
         fig = self.figure
-        fig.canvas.manager.set_window_title("AXIOM · ARC Dataset Explorer")
+        title = "Perception Inspector" if inspect else "ARC Dataset Explorer"
+        fig.canvas.manager.set_window_title(f"AXIOM · {title}")
         fig.text(0.025, 0.938, "AXIOM", color=_ACCENT, fontsize=14, weight="bold")
         fig.text(0.12, 0.94, "ARC-AGI-1   /   Training", color=_MUTED, fontsize=11)
         self.heading = fig.text(0.025, 0.867, "", color=_INK, fontsize=14, weight="bold")
@@ -93,6 +99,7 @@ class DatasetExplorer:
         self.previous.on_clicked(lambda event: self._show(self.index - 1))
         self.next.on_clicked(lambda event: self._show(self.index + 1))
         self.search.on_submit(self._select)
+        self.inspector = PerceptionInspector(self.panel, export_dir) if inspect else None
         self._show(0)
 
     def _show(self, index: int) -> None:
@@ -107,7 +114,10 @@ class DatasetExplorer:
         )
         self.message.set_text("Type an ID and press Enter")
         self.message.set_color(_MUTED)
-        _draw_cards(self.panel, task)
+        if self.inspector is None:
+            _draw_cards(self.panel, task)
+        else:
+            self.inspector.set_task(task_id, task)
         self.figure.canvas.draw_idle()
 
     def _select(self, text: str) -> None:
@@ -128,12 +138,15 @@ class DatasetExplorer:
 
 def main() -> None:
     """Launch from the repository root using the training directory only."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inspect", action="store_true", help="Open the Perception Inspector")
+    args = parser.parse_args()
     try:
         tasks = load_training_tasks(Path("datasets/ARC-AGI"))
     except (OSError, ValueError) as error:
         raise SystemExit(f"{error}. Run from the AXIOM root with ARC-AGI-1 installed.") from error
     # Matplotlib keeps weak references to callbacks. Keep the widgets alive here.
-    explorer = DatasetExplorer(tasks)
+    explorer = DatasetExplorer(tasks, inspect=args.inspect)
     plt.show(block=True)
 
 
