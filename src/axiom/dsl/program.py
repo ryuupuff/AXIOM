@@ -61,6 +61,14 @@ class OperationCall:
         object.__setattr__(self, "parameters", tuple(normalized))
 
 
+@dataclass(frozen=True, slots=True)
+class ProgramComplexity:
+    steps: int
+    serialized_bytes: int
+    scene_extractions: int
+    shape_selectors: int
+
+
 def _check_step_count(count: int) -> None:
     if count > MAX_PROGRAM_STEPS:
         raise ProgramError("step_limit", f"program exceeds {MAX_PROGRAM_STEPS} steps")
@@ -108,6 +116,18 @@ class Program:
             current_type = spec.output_type
         if current_type != ValueType.GRID:
             raise ProgramError("type_mismatch", "program must produce a grid")
+
+    def complexity(self) -> ProgramComplexity:
+        """Describe static program size and potential perception requests."""
+        return ProgramComplexity(
+            steps=len(self.steps),
+            serialized_bytes=len(self.to_json()),
+            scene_extractions=sum(step.operation == "extract_objects" for step in self.steps),
+            shape_selectors=sum(
+                step.operation == "select_objects" and dict(step.parameters)["shape"] is not None
+                for step in self.steps
+            ),
+        )
 
     def to_json(self) -> bytes:
         """Return compact canonical UTF-8 JSON."""

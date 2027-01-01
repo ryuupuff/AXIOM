@@ -31,6 +31,21 @@ RuntimeValue: TypeAlias = Union[Grid, "Scene", Selection]
 OperationErrorCode: TypeAlias = Literal[
     "operation_not_applicable", "empty_selection", "selection_tie", "object_collision", "canvas_boundary",
 ]
+IntermediateErrorCode: TypeAlias = Literal[
+    "invalid_intermediate_grid", "invalid_intermediate_scene", "invalid_intermediate_selection",
+]
+ExecutionErrorCode: TypeAlias = (
+    Literal["invalid_program", "invalid_input_grid", "step_limit", "operation_error"]
+    | OperationErrorCode | IntermediateErrorCode
+)
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionFailure:
+    code: ExecutionErrorCode
+    message: str
+    step_index: int | None = None
+    operation: str | None = None
 
 
 class OperationNotApplicable(ValueError):

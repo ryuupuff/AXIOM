@@ -42,8 +42,8 @@ reasoning trace integration remains planned separately.
 
 ## Phase 3 — DSL and symbolic program synthesis
 
-**Status** — Complete through Milestone 3.2, Object Selectors and Object-Level
-Transformations. The next milestone requires a separate plan and approval.
+**Status** — Complete through Milestone 3.3, Program Composition, Execution
+and Verification. Candidate generation requires a separate plan and approval.
 
 Define typed transformations, a bounded interpreter and deterministic candidate
 search. Test composition, invalid operations, duplicate handling and budget

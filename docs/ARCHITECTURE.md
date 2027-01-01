@@ -324,6 +324,44 @@ Unselected objects and duplicate sources count as occupied. Destinations also
 count as occupied for the duration of an edit, including pixels recoloured to
 the background colour. Later extraction interprets the resulting grid afresh.
 
+#### Supplied program execution and verification
+
+Milestone 3.3 uses the same typed interpreter for grid-only and mixed programs,
+with or without trace capture. `Program.complexity()` reports step count,
+canonical JSON size, scene-extraction steps, and selectors that request shape
+analysis. The counts describe the program structure. A selector can skip shape
+classification when its cheaper filters produce zero candidates.
+
+`ExecutionLimits.max_steps` can tighten the existing 64-step cap. A program
+that exceeds it fails before dispatch. An attempted operation counts once,
+including when it fails. `verify_program` runs one supplied program over the
+demonstrations in order. It compares grid dimensions and values exactly,
+records each demonstration outcome, and accepts only if every demonstration
+matches. A candidate with no demonstrations is rejected. An optional total
+step budget reserves enough headroom for the whole next demonstration before
+running it and charges only steps attempted. The first nonmatch determines the
+rejection code, and later demonstrations are checked while they fit the budget.
+
+`FixedProgramSolver` takes `SolverTask` input. It runs ordered test inputs
+after the program passes all demonstrations and abstains if a test execution
+fails. The existing evaluator scores the finalized submission and can enforce
+a hard task timeout. Demonstration verification cannot access the evaluator's
+expected test grids.
+
+`run_program(..., trace_events=N)` retains the first `N` step events, including
+validated output grid snapshots, operation parameters, scene object counts or
+selection indices, structured failures, and elapsed nanoseconds. Trace schema 1
+also keeps the validated input, canonical program, step limit, dispatch count,
+and terminal grid or failure, including when the event prefix is truncated.
+Invalid input grids and invalid intermediate values are excluded from
+snapshots. A demonstration report can attach these traces alongside mismatch
+categories and counts.
+
+For a trace with a validated program and input, `replay_trace` reruns the saved
+program and limits. Compare JSON from `to_json(include_timing=False)` to check
+replayed events and outcomes independently of wall-clock variation. Trace
+capture leaves the execution budget and candidate decision unchanged.
+
 Begin with bounded enumeration of short programs. Consider beam search when
 measured search growth warrants pruning. Record the depth, width, ordering,
 deduplication policy and execution limits. Run allowed operations in a bounded

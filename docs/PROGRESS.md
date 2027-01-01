@@ -2,10 +2,10 @@
 
 **Last inspection** — 2027-01-01, local time in India
 
-**Last verified milestone** — [3.2, Object Selectors and Object-Level Transformations](#milestone-32--object-selectors-and-object-level-transformations--2027-01-01)
+**Last verified milestone** — [3.3, Program Composition, Execution and Verification](#milestone-33--program-composition-execution-and-verification--2027-01-01)
 
 **Status** — Phases 1 and 2 are complete. Their benchmark results are preserved.
-Phase 3 has a verified DSL for grids and object edits. Milestone 3.2 has owner approval.
+Phase 3 can execute, trace, and verify supplied programs. Milestone 3.3 has owner approval.
 
 ## Verified starting point
 
@@ -574,11 +574,62 @@ measured in later milestones.
 .\.venv\Scripts\python.exe -B scripts\benchmark_dsl_objects.py
 ```
 
+## Milestone 3.3 — Program Composition, Execution and Verification — 2027-01-01
+
+- Extended the existing [interpreter](../src/axiom/dsl/execution.py) with
+  configurable step limits, dispatch counts, and bounded trace capture. Static
+  program complexity records steps, canonical JSON bytes, scene extractions,
+  and shape selectors. Program schema 1 remains byte-compatible.
+- Added [demonstration verification and an evaluator adapter](../src/axiom/dsl/verification.py).
+  Verification compares dimensions and every cell, records a result per
+  demonstration, and rejects a program unless all match. The adapter receives
+  only the solver view. The existing evaluator owns and scores expected test
+  grids. Versioned execution traces can be [replayed from JSON](ARCHITECTURE.md#supplied-program-execution-and-verification).
+- All 413 tests passed on Windows with Python 3.11.9, including 25 new
+  [synthetic checks](../tests/test_dsl_verification.py). They cover mixed
+  composition, budget boundaries, mismatch and execution failures,
+  replay excluding timings, and answer isolation. `pip check` passed.
+  The evaluator timeout test used Windows named-pipe access.
+- The evaluator, split manifest, and tracked Phase 1, Phase 2, and 3.2
+  benchmarks match `91c7328`. Both original Phase 2 artifacts match their
+  recorded SHA-256 digests.
+
+### Supplied program latency
+
+The [runner](../scripts/benchmark_dsl_verification.py) used synthetic fixed
+fixtures. Execution runs the first 12 × 10 input. Verification runs all three
+demonstrations, adding 20 × 18 and 30 × 28 inputs. Each case used 20 warm-up
+runs and 100 timed runs. The grid pipeline has two steps and the mixed
+pipeline has five. Timings include validation and trace capture where enabled.
+Fixture creation, JSON export, and benchmark output checks are outside the
+timed interval.
+
+| Workload | Trace off, median / P95 (µs) | Trace on, median / P95 (µs) |
+| --- | ---: | ---: |
+| Grid execution | 16.20 / 17.35 | 29.70 / 53.23 |
+| Grid verification | 85.30 / 149.78 | 169.55 / 277.51 |
+| Mixed execution | 263.55 / 477.30 | 323.15 / 560.23 |
+| Mixed verification | 2,165.50 / 3,244.81 | 2,102.30 / 3,310.07 |
+
+Run `20270101T103039Z-7e44bafd7fbf` used an AMD Ryzen 7 7840HS, Windows AMD64
+10.0.26300, Python 3.11.9, NumPy 2.4.6, and one OpenCV 5.1.0 thread. It ran
+from a dirty checkout of `91c7328`. The source digest was
+`29c7bc35db740e36db642aabf5a3865a6e4f30c25ed77773e502c32f035687eb`.
+The versioned JSON is under `runs/dsl_verification/`. This single run
+measures latency on synthetic fixtures. Solver accuracy, search costs, and
+trace JSON export overhead remain unmeasured.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m pytest -q -W error -p no:cacheprovider
+.\.venv\Scripts\python.exe -B scripts\benchmark_dsl_verification.py
+```
+
 ## Implementation and experimental status
 
 Grid-level perception, demonstration correspondence, desktop inspection and
-the grid and object DSL are implemented. Candidate generation, search, trace
-integration, neural and LLM components, routing and the observatory are planned.
+the grid and object DSL are implemented. Supplied programs support trace capture,
+replay, and demonstration verification. Candidate generation, search, neural and
+LLM components, routing and the observatory are planned.
 
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
@@ -591,7 +642,7 @@ under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**Milestone 3.3 — Candidate generation** awaits a separate plan and approval.
+**Milestone 3.4 — Candidate generation** awaits a separate plan and approval.
 
 ## Future entries
 
