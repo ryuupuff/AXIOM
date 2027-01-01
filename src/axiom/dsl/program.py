@@ -4,7 +4,8 @@ from dataclasses import dataclass
 import json
 from typing import Literal, NoReturn
 
-from .operations import OPERATION_REGISTRY, ParameterValue, ValueType
+from .operations import OPERATION_REGISTRY, REQUIRED, ParameterValue
+from .values import ValueType
 
 SCHEMA_VERSION = 1
 MAX_PROGRAM_STEPS = 64
@@ -37,15 +38,16 @@ class OperationCall:
             raise ProgramError("unknown_operation", "operation ID is not in the DSL registry")
         spec = OPERATION_REGISTRY[operation]
         expected = {parameter.name for parameter in spec.parameters}
-        if parameters.keys() != expected:
+        required = {parameter.name for parameter in spec.parameters if parameter.default is REQUIRED}
+        if not required <= parameters.keys() <= expected:
             raise ProgramError(
-                "invalid_parameters", f"{operation} requires parameters {sorted(expected)}",
+                "invalid_parameters", f"{operation} requires {sorted(required)} and allows {sorted(expected)}",
             )
 
         normalized = []
         for parameter in spec.parameters:
             try:
-                value = parameter.normalize(parameters[parameter.name])
+                value = parameter.normalize(parameters.get(parameter.name, parameter.default))
             except ValueError as error:
                 raise ProgramError("invalid_parameters", f"{parameter.name} {error}") from error
             normalized.append((parameter.name, value))

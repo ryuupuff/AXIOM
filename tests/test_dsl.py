@@ -77,10 +77,11 @@ def test_empty_program_accepts_valid_integer_grids_and_returns_an_independent_co
 
 
 def test_registry_and_program_values_are_immutable() -> None:
-    assert set(OPERATION_REGISTRY) == {"identity", "rotate", "reflect", "transpose", "recolour", "crop"}
-    assert all(
-        spec.input_type == spec.output_type == ValueType.GRID for spec in OPERATION_REGISTRY.values()
-    )
+    grid_primitives = {
+        name for name, spec in OPERATION_REGISTRY.items()
+        if spec.input_type == spec.output_type == ValueType.GRID
+    }
+    assert grid_primitives == {"identity", "rotate", "reflect", "transpose", "recolour", "crop"}
     pairs = [[9, 0], [0, 9]]
     call = OperationCall("recolour", mapping=pairs)
     program = Program((call,))

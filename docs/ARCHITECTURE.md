@@ -290,14 +290,39 @@ result = execute(Program.from_json(program.to_json()), grid)
 ```
 
 The interpreter dispatches through the registry and validates the input and
-every intermediate before conversion to `uint8`. The result is a read-only ARC
+intermediate grids before conversion to `uint8`. The result is a read-only ARC
 grid or an `ExecutionFailure` identifying the first failure and, when relevant,
-the zero-based step index and operation. Execution takes a single grid from a
-caller and performs zero scene extraction, shape analysis, or spatial queries.
+the zero-based step index and operation. A grid-only program accepts a single
+grid and performs zero perception calls.
 
-Future milestones extend the type system to objects and collections. For
-example, selecting the largest object and cropping to its bounds requires a
-defined tie rule and behavior for an empty selection.
+#### Object selectors and transformations
+
+Milestone 3.2 adds `Grid → Scene → Selection → Grid` stages to schema 1.
+Existing grid programs retain their canonical bytes. A program must still
+produce a grid. To edit the result of an object operation, extract a new scene
+from that grid and select again.
+
+| Stage | Contract |
+| --- | --- |
+| `extract_objects` | Requires a background colour from 0 to 9, `connectivity` of 4 or 8, and `grouping` of `same_colour` or `foreground`. Reuses the Phase 2 extractor. |
+| `select_objects` | Optional conjunctive filters are `colour`, inclusive `min_area` and `max_area`, `shape` from Phase 2, and `within` as a half-open box containing the object's bounds. Omitted filters serialize as `null`. |
+| Selection rank | `rank` defaults to `all` and also accepts `largest`, `smallest`, `topmost`, `bottommost`, `leftmost`, and `rightmost`. Position ranks compare the corresponding bounding-box edge. |
+| Selection policies | `ties` defaults to `all` and also accepts `first` in row-major scene order or `error`. `on_empty` defaults to `error`. `keep` makes the edit a no-op when the selection is empty. |
+| `translate_objects`, `duplicate_objects` | Apply `rows` and `columns` offsets from −29 to 29, with positive offsets moving down and right. Duplication leaves source objects in place. |
+| `rotate_objects`, `reflect_objects` | Use the grid operation's `quarter_turns` or `axis`. Orient the tight raster and re-anchor its resulting box at the original top-left. Mask holes stay transparent. |
+| `recolour_objects`, `remove_objects` | Recolour occupied pixels with the grid operation's `mapping` or replace them with the explicit scene background. |
+
+The interpreter checks scene geometry, masks, colour membership and agreement
+with the source grid. A selection must refer to the current scene and contain
+unique, ordered indices. Colour, area and position filters run before optional
+shape classification. The DSL requests no spatial relationships, signatures,
+symmetry analysis, or correspondences.
+
+Edits clear selected sources together before placing destinations. A placement
+outside the canvas or overlapping occupied cells rejects the entire operation.
+Unselected objects and duplicate sources count as occupied. Destinations also
+count as occupied for the duration of an edit, including pixels recoloured to
+the background colour. Later extraction interprets the resulting grid afresh.
 
 Begin with bounded enumeration of short programs. Consider beam search when
 measured search growth warrants pruning. Record the depth, width, ordering,

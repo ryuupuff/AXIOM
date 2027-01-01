@@ -2,10 +2,10 @@
 
 **Last inspection** — 2027-01-01, local time in India
 
-**Last completed milestone** — [3.1, DSL Foundations](#milestone-31--dsl-foundations--2027-01-01)
+**Last verified milestone** — [3.2, Object Selectors and Object-Level Transformations](#milestone-32--object-selectors-and-object-level-transformations--2027-01-01)
 
 **Status** — Phases 1 and 2 are complete. Their benchmark results are preserved.
-Phase 3 has a verified grid DSL. Milestone 3.1 has owner approval.
+Phase 3 has a verified DSL for grids and object edits. Milestone 3.2 has owner approval.
 
 ## Verified starting point
 
@@ -525,11 +525,60 @@ debugging perception.
 .\.venv\Scripts\python.exe -B -m pip check
 ```
 
+## Milestone 3.2 — Object Selectors and Object-Level Transformations — 2027-01-01
+
+- Extended schema 1 with typed scene and selection stages, explicit Phase 2
+  segmentation, four selector criteria, and six masked edits. Existing grid
+  program bytes are preserved. The interpreter validates scenes and selections,
+  applies edits on a private canvas, and reports empty selections, ties,
+  collisions, and canvas overflow according to the [DSL contract](ARCHITECTURE.md#object-selectors-and-transformations).
+- All 388 tests passed on Windows with Python 3.11.9, including 59 new
+  [synthetic tests](../tests/test_dsl_objects.py). The tests cover canonical
+  serialization, answer isolation, input immutability and invalid intermediate
+  states. They verify zero shape classifications without a shape predicate,
+  and zero relationship and correspondence calls with or without one.
+  `python -m pip check` passed. The evaluator timeout test used Windows
+  named-pipe access.
+- The evaluator, split manifest, and tracked Phase 1 and Phase 2 benchmarks
+  match `d6c57f1`. Both original Phase 2 artifacts match their recorded
+  SHA-256 digests. The new timing run uses synthetic grids independently of
+  the ARC data splits.
+
+### Object execution latency
+
+The [runner](../scripts/benchmark_dsl_objects.py) timed `execute` on two 30 × 30
+grids with 6 and 225 objects. Each pipeline used 20 warm-up calls and 100
+timed calls per grid. The timings include intermediate validation and any
+requested perception. Fixture setup, parsing, and output checks are outside
+the timed interval. Both selector pipelines end in removal so they return a
+grid. The shape-selector case classifies the single cells that pass its colour
+filter. The translation pipeline moves every object one column right.
+
+| Pipeline | 6 objects, median / P95 (µs) | 225 objects, median / P95 (µs) |
+| --- | ---: | ---: |
+| Grid-only rotation | 12.50 / 21.41 | 21.40 / 32.74 |
+| Colour selector and removal | 265.65 / 513.77 | 4,850.35 / 7,038.31 |
+| Colour and shape selector and removal | 254.00 / 411.05 | 5,620.85 / 8,438.60 |
+| Object translation | 304.40 / 501.13 | 5,802.50 / 8,470.53 |
+
+Run `20270101T095836Z-d50f97bd7599` used an AMD Ryzen 7 7840HS, Windows AMD64
+10.0.26300, Python 3.11.9, NumPy 2.4.6, and one OpenCV 5.1.0 thread. It ran
+from a dirty checkout of `d6c57f1`. The source digest was
+`70af2f04304ef4581a4a795503f306fcdc687df725fdb580f7683351073a12e9`.
+The versioned JSON is under `runs/dsl_objects/`. These measurements describe
+synthetic execution latency. Solver accuracy and search costs remain to be
+measured in later milestones.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m pytest -q -W error -p no:cacheprovider
+.\.venv\Scripts\python.exe -B scripts\benchmark_dsl_objects.py
+```
+
 ## Implementation and experimental status
 
 Grid-level perception, demonstration correspondence, desktop inspection and
-the grid DSL are implemented. Object selectors, search, trace integration,
-neural and LLM components, routing and the observatory are planned.
+the grid and object DSL are implemented. Candidate generation, search, trace
+integration, neural and LLM components, routing and the observatory are planned.
 
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
@@ -542,7 +591,7 @@ under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**Milestone 3.2 — Object selectors and composition** awaits a separate plan and approval.
+**Milestone 3.3 — Candidate generation** awaits a separate plan and approval.
 
 ## Future entries
 
