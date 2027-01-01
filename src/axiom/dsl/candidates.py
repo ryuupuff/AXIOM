@@ -104,6 +104,7 @@ class _WorkLimit(Exception):
 @dataclass(slots=True)
 class _Budget:
     limit: int
+    checkpoint: Callable[[], None] | None = None
     used: int = 0
     truncated: bool = False
     counts: Counter[str] = field(default_factory=Counter)
@@ -112,6 +113,8 @@ class _Budget:
         if self.used >= (self.limit if ceiling is None else ceiling):
             self.truncated = True
             raise _WorkLimit
+        if self.checkpoint is not None:
+            self.checkpoint()
         self.used += 1
         self.counts[kind] += 1
 
@@ -423,13 +426,14 @@ def _validate_demonstrations(demos: tuple[Demonstration, ...]) -> tuple[Demonstr
 
 def generate_candidates(
     demonstrations: tuple[Demonstration, ...], *, limits: CandidateLimits = CandidateLimits(),
+    checkpoint: Callable[[], None] | None = None,
 ) -> CandidateBatch:
-    """Propose grid operations and single object edits from demonstrated changes."""
+    """Propose single edits, optionally checking a deadline between evidence checks."""
     demos = _validate_demonstrations(demonstrations)
     if not demos or limits.max_candidates == 0:
         return CandidateBatch((), 0, (), 0, 0, ("candidate_limit",) if demos else ())
 
-    budget = _Budget(limits.max_evidence_checks)
+    budget = _Budget(limits.max_evidence_checks, checkpoint)
     proposals: dict[bytes, tuple[Program, set[CandidateEvidence]]] = {}
 
     def add(items: Iterator[_Proposal]) -> None:

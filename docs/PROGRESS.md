@@ -2,10 +2,10 @@
 
 **Last inspection** — 2027-01-01, local time in India
 
-**Last verified milestone** — [3.4, Candidate Generation and Parameter Inference](#milestone-34--candidate-generation-and-parameter-inference--2027-01-01)
+**Last verified milestone** — [3.5, Bounded Program Search and Beam Search](#milestone-35--bounded-program-search-and-beam-search--2027-01-01)
 
 **Status** — Phases 1 and 2 are complete. Their benchmark results are preserved.
-Phase 3 can generate, execute, and verify single-edit candidates. Milestone 3.4 has owner approval.
+Phase 3 can synthesize and verify bounded multi-edit programs. Milestone 3.5 has owner approval.
 
 ## Verified starting point
 
@@ -681,12 +681,70 @@ These are development results for the supported single-edit families.
 .\.venv\Scripts\python.exe -B scripts\benchmark_dsl_candidates.py
 ```
 
+## Milestone 3.5 — Bounded Program Search and Beam Search — 2027-01-01
+
+- Added [deterministic beam search](../src/axiom/dsl/search.py). It infers edits
+  on intermediate demonstration grids and scores candidates by top-left
+  grid-union similarity. It permits a lower-scoring intermediate to stay in
+  the beam. The existing verifier runs each canonical candidate once and
+  supplies the exact verdict and validated intermediate grids. The solver
+  submits ranked, distinct prediction tuples from verified programs or
+  abstains. Search trace schema 1 records candidate scores, decisions, and
+  termination reasons.
+- All 466 tests passed on Windows with Python 3.11.9, including 23 new
+  [synthetic checks](../tests/test_dsl_search.py). They cover synthesis after
+  a score decrease, mixed grid and object composition, exact verification,
+  beam and work limits, fake-clock deadlines, deterministic traces, and answer
+  isolation. `pip check` passed. The evaluator timeout test used Windows
+  named-pipe access. Previous benchmark files and the split manifest match
+  `c8fc6dc`, and both original Phase 2 artifacts match their recorded digests.
+
+### Paired development comparison
+
+The [runner](../scripts/benchmark_dsl_search.py) evaluated beam search and the
+Phase 1 combined baseline at `k=1` on all 320 pinned development tasks. Search
+used width 6, up to three edit blocks, 128 unique program evaluations, and a
+one-second cooperative demonstration-search deadline. Each expansion used
+up to 24 inferred edits, four scene settings, and 1,024 charged evidence
+checks, plus the six geometric extensions. Validation and public evaluation
+files stayed unopened.
+
+| Measure | Beam search | Phase 1 combined |
+| --- | ---: | ---: |
+| Exact task accuracy | 14 / 320 (4.38%) | 8 / 320 (2.50%) |
+| Abstentions / evaluator failures | 303 / 0 | 312 / 0 |
+| Full solver latency, median / P95 | 90.99 / 394.67 ms | 41.25 / 91.83 µs |
+
+Both solved eight tasks. Beam search solved six additional tasks, and neither
+solved the remaining 306. Search latency alone was 90.94 ms median and 394.63 ms
+P95. It explored 33,646 programs, with 116 median and 128 P95 per task. The
+maximum observed depth was three. Eighteen tasks had a demonstration-verified
+program, and three tasks received a multi-edit prediction. Search stopped at
+the depth limit for 166 tasks, the evaluation limit for 150, and the deadline
+for four. Both runs produced the same accuracy and paired outcomes. Per-task
+records excluding timing differed only on the four tasks that reached the
+wall-clock deadline.
+
+Run `20270101T111857Z-05cb4a66dca6` used a dirty checkout of `c8fc6dc`, source
+digest `55f1f76612802cbbe2f683390a98780788b77d31786188a415022874c9b3f7a4`,
+and ARC-AGI-1 revision `399030444e0ab0cc8b4e199870fb20b863846f34` with the
+reviewed seed-42 manifest. It ran on an AMD Ryzen 7 7840HS with Windows AMD64
+10.0.26300, NumPy 2.4.6, and one OpenCV 5.1.0 thread. The versioned JSON under
+`runs/dsl_search/` records the exact limits, timings, and per-task outcomes.
+These figures describe the current search budget on the development split.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m pytest -q -W error -p no:cacheprovider
+.\.venv\Scripts\python.exe -B scripts\benchmark_dsl_search.py
+```
+
 ## Implementation and experimental status
 
 Grid-level perception, demonstration correspondence, desktop inspection and
 the grid and object DSL are implemented. Single-edit candidate generation,
-trace capture, replay, and demonstration verification are available. Program
-search, neural and LLM components, routing and the observatory are planned.
+bounded beam search, trace capture, replay, and demonstration verification are
+available. Perception-guided pruning, neural and LLM components, routing and
+the observatory are planned.
 
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
@@ -699,7 +757,7 @@ under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**Milestone 3.5 — Bounded program search** awaits a separate plan and approval.
+**Milestone 3.6 — Perception-guided pruning** awaits a separate plan and approval.
 
 ## Future entries
 

@@ -1,6 +1,7 @@
 """Verify a supplied program on demonstrations and submit it to the evaluator."""
 
-from dataclasses import asdict, dataclass
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
 import json
 from time import perf_counter_ns
 from typing import Literal, TypeAlias
@@ -45,6 +46,7 @@ class DemonstrationResult:
     mismatched_cells: int | None = None
     failure: ExecutionFailure | None = None
     trace: ExecutionTrace | None = None
+    output: Grid | None = field(default=None, repr=False, compare=False)
 
     def to_dict(self, *, include_timing: bool) -> dict[str, object]:
         result: dict[str, object] = {
@@ -91,6 +93,7 @@ class VerificationResult:
 
 def _verify_demonstration(
     index: int, program: Program, demo: Demonstration, limits: ExecutionLimits, trace_events: int | None,
+    retain_outputs: bool,
 ) -> DemonstrationResult:
     if type(demo) is not Demonstration or not is_arc_grid(demo.output):
         return DemonstrationResult(index, "invalid_demonstration")
@@ -119,14 +122,16 @@ def _verify_demonstration(
     return DemonstrationResult(
         index, status, run.attempted_steps, perf_counter_ns() - start,
         expected_shape, actual_shape, mismatched_cells, trace=run.trace,
+        output=outcome if retain_outputs else None,
     )
 
 
 def verify_program(
     program: Program, demonstrations: tuple[Demonstration, ...], *,
     limits: VerificationLimits = VerificationLimits(), trace_events: int | None = None,
+    retain_outputs: bool = False, checkpoint: Callable[[], None] | None = None,
 ) -> VerificationResult:
-    """Verify every affordable demonstration and reject on the first nonmatch in order."""
+    """Check each demonstration and optionally retain validated execution outputs."""
     check_trace_events(trace_events)
     start = perf_counter_ns()
     if type(program) is not Program:
@@ -139,6 +144,8 @@ def verify_program(
     attempted = 0
     rejection = None
     for index, demo in enumerate(demonstrations):
+        if checkpoint is not None:
+            checkpoint()
         if (
             limits.max_total_steps is not None
             and complexity.steps <= limits.execution.max_steps
@@ -146,7 +153,7 @@ def verify_program(
         ):
             result = DemonstrationResult(index, "budget_exhausted")
         else:
-            result = _verify_demonstration(index, program, demo, limits.execution, trace_events)
+            result = _verify_demonstration(index, program, demo, limits.execution, trace_events, retain_outputs)
         attempted += result.attempted_steps
         results.append(result)
         if rejection is None and result.status != "match":

@@ -398,12 +398,46 @@ demonstration-verified program through the evaluator at `k=1`. A failure on a
 test input causes abstention. Generation and ordering use no test input or
 expected test grid. The symbolic search that composes edits is a later stage.
 
-Begin with bounded enumeration of short programs. Consider beam search when
-measured search growth warrants pruning. Record the depth, width, ordering,
-deduplication policy and execution limits. Run allowed operations in a bounded
-interpreter, rejecting malformed programs and invalid grids. Compare output
-shape and every cell on each demonstration. Use a deterministic tie-breaker
-among compatible programs and record why alternatives were rejected.
+#### Bounded beam search
+
+Milestone 3.5 starts at the empty identity program. Each live prefix provides
+its current demonstration grids as inputs to single-edit parameter inference.
+A fixed catalog of rotations, reflections, and transpose also supplies
+extensions when a useful edit only becomes apparent after an orientation
+change. Depth counts edit blocks. One extraction, selection, and object edit
+counts as one block, and the existing 64-call DSL limit still applies.
+
+The verifier evaluates each canonical program on the original demonstrations
+once and exposes its validated outputs to search. The heuristic averages the
+per-demonstration fraction of equal cells over the union of the two grids'
+top-left-aligned footprints. Cells outside the common rectangle contribute to
+the denominator. The beam orders prefixes by descending exact rational score,
+then by fewer DSL calls and canonical program bytes. A child may score below
+its parent and still enter the beam. Distinct canonical programs can remain
+even when their demonstration outputs agree.
+
+The default beam holds six prefixes and allows three edit blocks, 128 unique
+program evaluations, and a one-second cooperative search deadline. The
+identity root and failed or interrupted evaluations count toward the cap.
+Each expansion requests up to 24 inferred edits under four scene settings
+and 1,024 charged evidence checks, with the six geometry extensions available
+separately. A monotonic deadline is checked during inference and between
+demonstrations. An in-flight operation can finish after the deadline, and an
+evaluation that crosses it is excluded from the verified results. The
+evaluator can separately enforce a hard solver timeout.
+
+Exact verification on every demonstration makes a program eligible for
+submission. The solver tries verified programs in depth, DSL-call-count, and
+canonical order, and emits up to `k` distinct prediction tuples. A program
+that fails on any test input is skipped, and the solver abstains when no
+verified program yields a complete tuple. Test prediction runs happen after
+the timed demonstration search, and expected test grids remain evaluator-owned.
+
+Optional search traces use versioned JSON with canonical program and parent
+identifiers, rational scores, exploration and rejection events, generation
+truncation, and the terminal reason. The event prefix is bounded separately
+from search. Excluding timing yields a stable representation for runs that
+reach the same limits with the same candidate decisions.
 
 ### Neural guidance and LLM assistance
 
