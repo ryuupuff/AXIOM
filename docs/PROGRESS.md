@@ -1,11 +1,11 @@
 # AXIOM development progress
 
-**Last inspection** — 2026-12-31, local time in India
+**Last inspection** — 2027-01-01, local time in India
 
-**Last completed milestone** — [2.7, perception testing and benchmarking](#milestone-27--perception-testing-and-benchmarking--2026-12-31)
+**Last completed milestone** — [3.1, DSL Foundations](#milestone-31--dsl-foundations--2027-01-01)
 
 **Status** — Phases 1 and 2 are complete. Their benchmark results are preserved.
-Phase 3 awaits a separate plan and approval.
+Phase 3 has a verified grid DSL. Milestone 3.1 has owner approval.
 
 ## Verified starting point
 
@@ -501,11 +501,35 @@ records the development correctness gates, observed costs, and the limits
 of the measurements. The Inspector and scene export are available for
 debugging perception.
 
+## Milestone 3.1 — DSL Foundations — 2027-01-01
+
+- Added [immutable grid programs and an interpreter](../src/axiom/dsl/) using
+  the [schema 1 contract](ARCHITECTURE.md#dsl-search-and-verification). Six
+  registered operations compose in a fixed order. Limits are 64 steps and
+  16 KiB of UTF-8 JSON. Grid validation precedes conversion, including for
+  intermediate results. Execution takes a single grid and makes no
+  perception calls.
+- All 329 tests passed on Windows with Python 3.11.9, including 59
+  [DSL checks](../tests/test_dsl.py) for exact outputs and composition,
+  repeatable serialization and failures, limits, input immutability and
+  answer isolation. `python -m pip check` passed. The evaluator timeout
+  test used Windows named-pipe access.
+- Verification used synthetic fixtures. The evaluator, split manifest and
+  tracked Phase 1 and Phase 2 benchmarks match `fa022db`. Both original
+  Phase 2 run files match the SHA-256 digests in the benchmark report.
+  This milestone measured correctness. Symbolic solve rates and resource
+  usage will be measured after search is implemented.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m pytest -q -W error -p no:cacheprovider
+.\.venv\Scripts\python.exe -B -m pip check
+```
+
 ## Implementation and experimental status
 
-Grid-level perception, demonstration correspondence and desktop inspection
-are implemented. Trace integration, the DSL, search, neural and LLM
-components, routing and the observatory are planned.
+Grid-level perception, demonstration correspondence, desktop inspection and
+the grid DSL are implemented. Object selectors, search, trace integration,
+neural and LLM components, routing and the observatory are planned.
 
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
@@ -518,7 +542,7 @@ under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**Phase 3 — DSL and symbolic program synthesis** awaits a separate plan and approval.
+**Milestone 3.2 — Object selectors and composition** awaits a separate plan and approval.
 
 ## Future entries
 

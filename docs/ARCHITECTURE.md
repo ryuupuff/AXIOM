@@ -1,8 +1,8 @@
 # AXIOM provisional architecture
 
-**Status** — Research design only. The engine, benchmarks and application are
-unimplemented. See [progress](PROGRESS.md) for verified facts and the
-[roadmap](../ROADMAP.md) for the order of work.
+**Status** — Working architecture and research design. See [progress](PROGRESS.md)
+for implemented components and measurements and the [roadmap](../ROADMAP.md)
+for the order of work.
 
 ## Research objective
 
@@ -262,10 +262,42 @@ planned separately.
 
 ### DSL, search and verification
 
-Represent transformations as typed programs over grids, objects and collections.
-For example, selecting the largest object and cropping to its bounds requires a
-defined tie rule and behavior for an empty selection. Make those semantics
-testable before composing operators.
+Milestone 3.1 implements a typed grid-to-grid pipeline in `axiom.dsl`.
+`Program` stores an ordered tuple of immutable `OperationCall` values. Each
+call is validated against the fixed registry before it can enter a program.
+An empty pipeline copies the input. A program can contain up to 64 steps.
+
+| Operation | Parameters and behavior |
+| --- | --- |
+| `identity` | Copies the current grid. |
+| `rotate` | `quarter_turns` is an integer from 0 to 3, counterclockwise. |
+| `reflect` | `axis` is `left_right` or `top_bottom`. |
+| `transpose` | Swaps rows and columns. |
+| `recolour` | `mapping` contains 1–10 distinct source colours and their targets, both from 0 to 9. Substitution is simultaneous and fails if the grid contains an unmapped colour. |
+| `crop` | `top` and `left` are 0–29 and `bottom` and `right` are 1–30. Bounds are zero-based, half-open, nonempty, and must fit the current grid. |
+
+Schema 1 JSON stores `schema_version` and `steps`, with `op` and `params` in
+each step. A colour map is an array of `[source, target]` pairs. The decoder
+accepts at most 16 KiB of UTF-8 JSON. It rejects duplicate keys, unknown
+fields and operation IDs, and invalid parameters with a `ProgramError`.
+`to_json()` returns compact bytes with canonical key and colour-map order.
+
+```python
+from axiom.dsl import OperationCall, Program, execute
+
+program = Program((OperationCall("rotate", quarter_turns=1), OperationCall("transpose")))
+result = execute(Program.from_json(program.to_json()), grid)
+```
+
+The interpreter dispatches through the registry and validates the input and
+every intermediate before conversion to `uint8`. The result is a read-only ARC
+grid or an `ExecutionFailure` identifying the first failure and, when relevant,
+the zero-based step index and operation. Execution takes a single grid from a
+caller and performs zero scene extraction, shape analysis, or spatial queries.
+
+Future milestones extend the type system to objects and collections. For
+example, selecting the largest object and cropping to its bounds requires a
+defined tie rule and behavior for an empty selection.
 
 Begin with bounded enumeration of short programs. Consider beam search when
 measured search growth warrants pruning. Record the depth, width, ordering,
