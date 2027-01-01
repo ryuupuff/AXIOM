@@ -1,7 +1,7 @@
 """Deterministic beam search over grid programs and single-edit extensions."""
 
-from collections.abc import Callable, Iterator
-from dataclasses import asdict, dataclass, field
+from collections.abc import Callable, Hashable, Iterator
+from dataclasses import asdict, dataclass, field, replace
 from fractions import Fraction
 import hashlib
 import json
@@ -14,8 +14,18 @@ import numpy as np
 from axiom.data.models import Demonstration, Grid, SolverTask
 
 from .candidates import CandidateLimits, generate_candidates
-from .execution import execute
+from .execution import DispatchStats, execute
+from .memo import CacheReport, TaskCache
 from .program import MAX_PROGRAM_STEPS, OperationCall, Program
+from .search_tuning import (
+    GuidanceStats,
+    PerceptionGuide,
+    SearchOptions,
+    invalid_grid_extension,
+    sound_key,
+    state_bucket,
+    state_context,
+)
 from .values import ExecutionFailure, is_arc_grid
 from .verification import verify_program
 
@@ -62,6 +72,12 @@ class SearchStats:
     max_depth_reached: int
     evidence_checks: int
     elapsed_ns: int
+    executed_programs: int = 0
+    executed_operations: int = 0
+    sound_pruned: int = 0
+    heuristic_pruned: int = 0
+    cache: CacheReport | None = None
+    guidance: GuidanceStats | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,9 +97,11 @@ class SearchEvent:
     reason: str | None = None
     demonstration_status: tuple[str, ...] = ()
     generation_truncation: tuple[str, ...] = ()
+    ranking_features: tuple[tuple[str, Fraction], ...] = ()
+    rank_change: tuple[int, int] | None = None
 
     def to_dict(self) -> dict[str, object]:
-        return {
+        record: dict[str, object] = {
             "action": self.action, "depth": self.depth,
             "id": hashlib.sha256(self.key).hexdigest() if self.key is not None else None,
             "parent_id": hashlib.sha256(self.parent).hexdigest() if self.parent is not None else None,
@@ -92,6 +110,11 @@ class SearchEvent:
             "reason": self.reason, "demonstration_status": self.demonstration_status,
             "generation_truncation": self.generation_truncation,
         }
+        if self.ranking_features:
+            record["ranking_features"] = {name: str(value) for name, value in self.ranking_features}
+        if self.rank_change is not None:
+            record["rank_change"] = self.rank_change
+        return record
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +123,7 @@ class SearchTrace:
     stats: SearchStats
     events: tuple[SearchEvent, ...]
     omitted_events: int
+    options: SearchOptions = SearchOptions()
 
     def to_json(self, *, include_timing: bool = True) -> bytes:
         stats = asdict(self.stats)
@@ -107,7 +131,8 @@ class SearchTrace:
             del stats["elapsed_ns"]
         record = {
             "schema_version": 1, "limits": asdict(self.limits), "stats": stats,
-            "events": [event.to_dict() for event in self.events], "omitted_events": self.omitted_events,
+            "options": asdict(self.options), "events": [event.to_dict() for event in self.events],
+            "omitted_events": self.omitted_events,
         }
         return json.dumps(record, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
@@ -147,9 +172,13 @@ class _Node:
     outputs: tuple[Grid, ...]
     score: Fraction
     parent: bytes | None
+    cheap: Fraction = Fraction(0)
+    refinements: tuple[tuple[str, Fraction], ...] = ()
+    bucket: Hashable | None = None
 
     def rank(self) -> tuple[Fraction, int, bytes]:
-        return -self.score, len(self.program.steps), self.key
+        score = self.score + self.cheap + sum((value for _, value in self.refinements), Fraction(0))
+        return -score, len(self.program.steps), self.key
 
 
 @dataclass(slots=True)
@@ -159,6 +188,10 @@ class _Search:
     trace_events: int | None
     clock: Callable[[], int]
     started: int
+    options: SearchOptions
+    cache: TaskCache | None
+    guide: PerceptionGuide | None = None
+    dispatch: DispatchStats = field(default_factory=DispatchStats)
     seen: set[bytes] = field(default_factory=set)
     solutions: list[tuple[int, int, bytes, Program]] = field(default_factory=list)
     events: list[SearchEvent] = field(default_factory=list)
@@ -171,6 +204,8 @@ class _Search:
     expanded: int = 0
     max_depth_reached: int = 0
     evidence_checks: int = 0
+    sound_pruned: int = 0
+    heuristic_pruned: int = 0
 
     def checkpoint(self) -> None:
         timeout = self.limits.timeout_s
@@ -201,7 +236,10 @@ class _Search:
         self.max_depth_reached = max(self.max_depth_reached, depth)
         self.seen.add(key)
         try:
-            verification = verify_program(program, self.demos, retain_outputs=True, checkpoint=self.checkpoint)
+            verification = verify_program(
+                program, self.demos, retain_outputs=True, checkpoint=self.checkpoint,
+                cache=self.cache, dispatch=self.dispatch,
+            )
             outputs = tuple(demo.output for demo in verification.demonstrations if demo.output is not None)
             score = None
             if len(outputs) == len(self.demos):
@@ -227,7 +265,12 @@ class _Search:
             action, depth, key, parent, origin, score, verification.rejection_reason, statuses,
         ))
         if not verification.accepted and score is not None:
-            return _Node(program, key, outputs, score, parent)
+            cheap = self.guide.cheap(outputs) if self.guide is not None else Fraction(0)
+            bucket = (
+                state_bucket(program, depth, self.limits.max_depth, outputs)
+                if self.options.heuristic_pruning else None
+            )
+            return _Node(program, key, outputs, score, parent, cheap=cheap, bucket=bucket)
         return None
 
     def extensions(self, node: _Node, depth: int) -> Iterator[tuple[Program, str]]:
@@ -240,6 +283,7 @@ class _Search:
         try:
             batch = generate_candidates(
                 residual, limits=self.limits.candidate_limits, checkpoint=self.evidence_checkpoint,
+                cache=self.cache,
             )
         except _Stopped as stop:
             self.record(SearchEvent("expansion_interrupted", depth, node.key, node.parent, reason=stop.reason))
@@ -248,8 +292,61 @@ class _Search:
         yield from ((candidate.program, "inferred") for candidate in batch.candidates)
         yield from ((program, "geometry") for program in _GEOMETRY)
 
+    def _keep(self, beam: list[_Node], child: _Node, depth: int, cutoff: int) -> None:
+        if child.bucket is not None:
+            peers = [node for node in beam if node.bucket == child.bucket]
+            if len(peers) >= self.options.state_quota:
+                removed = max((*peers, child), key=_Node.rank)
+                self.heuristic_pruned += 1
+                self.record(SearchEvent(
+                    "heuristic_pruned", depth, removed.key, removed.parent,
+                    score=removed.score, reason="state_quota",
+                ))
+                if removed is child:
+                    return
+                beam.remove(removed)
+        beam.append(child)
+        beam.sort(key=_Node.rank)
+        if len(beam) > cutoff:
+            self._record_beam_cut(beam.pop(), depth)
+
+    def _record_beam_cut(self, removed: _Node, depth: int) -> None:
+        self.pruned += 1
+        self.record(SearchEvent(
+            "beam_pruned", depth, removed.key, removed.parent, score=removed.score, reason="beam_width",
+        ))
+
+    def _rerank(self, beam: list[_Node], depth: int) -> list[_Node]:
+        width = self.limits.beam_width
+        if self.guide is None or len(beam) <= width:
+            return beam
+        ranked = []
+        previous = {node.key: index for index, node in enumerate(beam)}
+        for index, node in enumerate(beam):
+            features = (
+                self.guide.refine(node.program, node.outputs, self.checkpoint)
+                if index < self.options.shortlist else ()
+            )
+            ranked.append(replace(node, refinements=features))
+        ranked.sort(key=_Node.rank)
+        for index, node in enumerate(ranked):
+            if node.refinements:
+                self.record(SearchEvent(
+                    "guidance_ranked", depth, node.key, node.parent, score=node.score,
+                    ranking_features=(("colour_and_grid_area", node.cheap), *node.refinements),
+                    rank_change=(previous[node.key], index),
+                ))
+        for removed in ranked[width:]:
+            self._record_beam_cut(removed, depth)
+        return ranked[:width]
+
     def build_beam(self, frontier: list[_Node], depth: int) -> list[_Node]:
         next_beam: list[_Node] = []
+        cutoff = self.limits.beam_width
+        if self.guide is not None:
+            cutoff = max(cutoff, self.options.shortlist)
+        proofs: dict[Hashable, bytes] = {}
+        verified_keys: set[bytes] = set()
         for parent in frontier:
             for extension, origin in self.extensions(parent, depth - 1):
                 self.checkpoint()
@@ -264,18 +361,38 @@ class _Search:
                     self.duplicates += 1
                     self.record(SearchEvent("duplicate", depth, key, parent.key, origin, reason="canonical_duplicate"))
                     continue
+                proof = None
+                if self.options.sound_pruning:
+                    if invalid_grid_extension(extension, parent.outputs):
+                        self.sound_pruned += 1
+                        self.record(SearchEvent(
+                            "sound_pruned", depth, key, parent.key, origin, reason="invalid_grid_precondition",
+                        ))
+                        continue
+                    proof = sound_key(program), state_context(program, depth, self.limits.max_depth)
+                    leader = proofs.get(proof)
+                    if leader is not None and leader < key and (
+                        leader in verified_keys or any(node.key == leader for node in next_beam)
+                    ):
+                        self.sound_pruned += 1
+                        self.record(SearchEvent(
+                            "sound_pruned", depth, key, parent.key, origin, reason="equivalent_total_grid_rewrite",
+                        ))
+                        continue
+                prior_solutions = len(self.solutions)
                 child = self.evaluate(program, key, depth, parent.key, origin)
-                if child is None:
-                    continue
-                next_beam.append(child)
-                next_beam.sort(key=_Node.rank)
-                if len(next_beam) > self.limits.beam_width:
-                    removed = next_beam.pop()
-                    self.pruned += 1
-                    self.record(SearchEvent(
-                        "beam_pruned", depth, removed.key, removed.parent, score=removed.score, reason="beam_width",
-                    ))
-        return next_beam
+                if child is not None:
+                    self._keep(next_beam, child, depth, cutoff)
+                if proof is not None:
+                    verified = len(self.solutions) > prior_solutions
+                    if verified:
+                        verified_keys.add(key)
+                    if verified or (child is not None and child in next_beam):
+                        if leader is None or key < leader or (
+                            leader not in verified_keys and all(node.key != leader for node in next_beam)
+                        ):
+                            proofs[proof] = key
+        return self._rerank(next_beam, depth)
 
     def explore(self) -> Termination:
         if not self.demos:
@@ -283,6 +400,8 @@ class _Search:
         if any(type(demo) is not Demonstration or not is_arc_grid(demo.input) or not is_arc_grid(demo.output)
                for demo in self.demos):
             return "invalid_demonstrations"
+        if self.options.guidance:
+            self.guide = PerceptionGuide(self.demos, self.options, self.cache)
         root = Program()
         node = self.evaluate(root, root.to_json(), 0, None, "root")
         if node is None:
@@ -297,6 +416,7 @@ class _Search:
 
 def search_programs(
     demonstrations: tuple[Demonstration, ...], *, limits: SearchLimits = SearchLimits(),
+    options: SearchOptions = SearchOptions(),
     trace_events: int | None = None, clock: Callable[[], int] = perf_counter_ns,
 ) -> SearchResult:
     """Search solver-visible demonstrations under fixed depth, width, and work limits."""
@@ -304,7 +424,8 @@ def search_programs(
         raise TypeError("beam search requires a tuple of Demonstration values")
     if trace_events is not None and (type(trace_events) is not int or trace_events < 0):
         raise ValueError("trace_events must be a nonnegative integer or None")
-    work = _Search(demonstrations, limits, trace_events, clock, clock())
+    cache = TaskCache(options.cache_entries, options.cache_bytes) if options.caching else None
+    work = _Search(demonstrations, limits, trace_events, clock, clock(), options, cache)
     try:
         termination = work.explore()
     except _Stopped as stop:
@@ -314,9 +435,11 @@ def search_programs(
     stats = SearchStats(
         termination, work.evaluated, work.generated, work.duplicates, work.pruned, work.failed,
         work.expanded, work.max_depth_reached, work.evidence_checks, clock() - work.started,
+        work.dispatch.programs, work.dispatch.operations, work.sound_pruned, work.heuristic_pruned,
+        cache.report() if cache is not None else None, work.guide.stats if work.guide is not None else None,
     )
     trace = (
-        SearchTrace(limits, stats, tuple(work.events), work.omitted_events) if trace_events is not None else None
+        SearchTrace(limits, stats, tuple(work.events), work.omitted_events, options) if trace_events is not None else None
     )
     return SearchResult(verified, stats, trace)
 
@@ -332,13 +455,14 @@ class SearchPrediction:
 @dataclass(frozen=True, slots=True)
 class BeamSearchSolver:
     limits: SearchLimits = SearchLimits()
+    options: SearchOptions = SearchOptions()
 
     def predict(self, task: SolverTask, *, k: int = 1, trace_events: int | None = None) -> SearchPrediction:
         if type(task) is not SolverTask:
             raise TypeError("beam prediction requires a SolverTask")
         if type(k) is not int or k < 1:
             raise ValueError("k must be a positive integer")
-        search = search_programs(task.demonstrations, limits=self.limits, trace_events=trace_events)
+        search = search_programs(task.demonstrations, limits=self.limits, options=self.options, trace_events=trace_events)
         submissions: list[tuple[Grid, ...]] = []
         submitted = []
         rejected = []

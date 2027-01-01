@@ -42,8 +42,8 @@ reasoning trace integration remains planned separately.
 
 ## Phase 3 — DSL and symbolic program synthesis
 
-**Status** — Complete through Milestone 3.5, Bounded Program Search and Beam
-Search. Perception-guided pruning requires a separate plan and approval.
+**Status** — Complete through Milestone 3.6, Perception-Guided Search, Caching
+and Pruning. Symbolic benchmarking requires a separate plan and approval.
 
 Define typed transformations, a bounded interpreter and deterministic candidate
 search. Test composition, invalid operations, duplicate handling and budget

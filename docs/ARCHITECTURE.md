@@ -439,6 +439,45 @@ truncation, and the terminal reason. The event prefix is bounded separately
 from search. Excluding timing yields a stable representation for runs that
 reach the same limits with the same candidate decisions.
 
+#### Perception guidance, caching, and pruning
+
+Milestone 3.6 adds four independent `SearchOptions` switches. They default to
+off, preserving the Milestone 3.5 evaluation order and acceptance rule.
+
+| Switch | Behavior |
+| --- | --- |
+| `guidance` | Adds cheap palette and canvas-area agreement to beam ranking. At a beam cut, a bounded shortlist can receive additional bonuses for component areas, exact mask signatures, relative positions, and grouped correspondence. Verified-program ordering and exact acceptance stay the same. |
+| `caching` | Shares a task-local LRU across inference and verification for scenes, local shape descriptors, deterministic grid operations, and validated grid-returning prefixes. Lookup keys include exact array bytes, dimensions, type, and relevant settings or operations. |
+| `sound_pruning` | Rejects a known-invalid crop or colour map on a demonstration prefix. It also collapses total grid rewrites such as two equal reflections if the equivalent representative is still active or verified, has the same expansion context, and wins the canonical tie-break. |
+| `heuristic_pruning` | Limits states in a bucket defined by exact ordered demonstration outputs, remaining depth and call budget, and the extraction and selector history. Distinct prefixes in a bucket can behave differently on a test input. The quota can therefore discard a useful program. |
+
+Guidance uses at most 12 shortlisted prefixes per beam cut. Defaults per
+task are 24 scene comparisons, 128 shape signatures, 32 spatial comparisons,
+and 64 grouped raster comparisons. Each scene contributes at most six
+largest objects to shape, spatial, and correspondence evidence. Spatial
+comparisons use relative bounding-box positions for adjacent selected anchors.
+They bypass the full relationship iterator. A correspondence comparison cut
+short by the raster budget contributes no correspondence bonus. Trace events
+record the feature scores and any rank changes.
+
+The shared cache retains at most 512 entries and 8 MiB of accounted key and
+value bytes by default, evicting the oldest access first. Successful grid
+values are stored as immutable snapshots. Scene and prefix lookups remain
+subject to DSL validation and step-limit preflight. Failure and timeout
+decisions are not cached. Logical candidate evaluations count as before.
+Telemetry separates those from verifier runs that dispatch an operation and
+physical dispatches within verification. Inference reports its evidence work
+separately. The report also counts pruning by reason, cache hits, misses,
+evictions, and peak accounted bytes. Cached values are local to one search
+and derive only from solver-visible data.
+
+The ablation runner compares the all-off reference, single switches, the
+combined profile, and the combined profile with a context quota under
+identical limits. Python-tracked peak allocations are measured in a separate
+development sample with the same work caps and the deadline disabled, so
+profiling overhead does not shorten search. Cache accounting and Python-tracked
+peaks have different scopes, and neither measures the full process working set.
+
 ### Neural guidance and LLM assistance
 
 A small PyTorch model could rank operations or partial programs using features

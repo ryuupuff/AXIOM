@@ -17,6 +17,7 @@ from axiom.perception.models import Component, Connectivity, Grouping, Scene
 from axiom.perception.shapes import ShapeKind, classify_shape
 
 from .execution import execute
+from .memo import TaskCache
 from .objects import Bounds, select_objects
 from .operations import ColourMap
 from .program import OperationCall, Program
@@ -144,7 +145,9 @@ def _crop_origins(source: Grid, target: Grid) -> Iterator[tuple[int, int]]:
         yield int(row), int(column)
 
 
-def _grid_proposals(demos: tuple[Demonstration, ...], charge: _Charge) -> Iterator[_Proposal]:
+def _grid_proposals(
+    demos: tuple[Demonstration, ...], charge: _Charge, cache: TaskCache | None,
+) -> Iterator[_Proposal]:
     orientations = (
         OperationCall("identity"), OperationCall("transpose"),
         *(OperationCall("rotate", quarter_turns=step) for step in (1, 2, 3)),
@@ -155,7 +158,7 @@ def _grid_proposals(demos: tuple[Demonstration, ...], charge: _Charge) -> Iterat
         evidence = []
         for index, demo in enumerate(demos):
             charge("grid_orientation")
-            actual = execute(program, demo.input)
+            actual = execute(program, demo.input, cache=cache)
             if not isinstance(actual, np.ndarray) or not np.array_equal(actual, demo.output):
                 break
             evidence.append(CandidateEvidence(index, "exact_grid_orientation"))
@@ -314,6 +317,7 @@ def _observe_objects(
 class _SceneEvidence:
     before: Scene
     after: Scene
+    cache: TaskCache | None = None
     edits: _ObjectEvidence = field(default_factory=dict)
     shapes: dict[int, ShapeKind] = field(default_factory=dict)
     selections: dict[OperationCall, tuple[int, ...]] = field(default_factory=dict)
@@ -321,7 +325,8 @@ class _SceneEvidence:
     def shape(self, index: int, charge: _Charge) -> ShapeKind:
         if index not in self.shapes:
             charge("selector_shape")
-            self.shapes[index] = classify_shape(self.before.objects[index])
+            classify = self.cache.shape_kind if self.cache is not None else classify_shape
+            self.shapes[index] = classify(self.before.objects[index])
         return self.shapes[index]
 
     def select(self, call: OperationCall, charge: _Charge) -> tuple[int, ...]:
@@ -427,6 +432,7 @@ def _validate_demonstrations(demos: tuple[Demonstration, ...]) -> tuple[Demonstr
 def generate_candidates(
     demonstrations: tuple[Demonstration, ...], *, limits: CandidateLimits = CandidateLimits(),
     checkpoint: Callable[[], None] | None = None,
+    cache: TaskCache | None = None,
 ) -> CandidateBatch:
     """Propose single edits, optionally checking a deadline between evidence checks."""
     demos = _validate_demonstrations(demonstrations)
@@ -442,12 +448,13 @@ def generate_candidates(
             entry[1].update(evidence)
 
     try:
-        add(_grid_proposals(demos, budget.check))
+        add(_grid_proposals(demos, budget.check, cache))
     except _WorkLimit:
         pass
 
     settings = _scene_settings(demos) if all(demo.input.shape == demo.output.shape for demo in demos) else ()
     selected_settings = settings[:limits.max_scene_settings]
+    extract = cache.scene if cache is not None else extract_scene
     examined = 0
     for order, setting in enumerate(selected_settings):
         remaining = (budget.limit - budget.used) // (len(selected_settings) - order)
@@ -467,7 +474,7 @@ def generate_candidates(
             if index == 0:
                 examined += 1
             scene = _SceneEvidence(
-                extract_scene(demo.input, **asdict(setting)), extract_scene(demo.output, **asdict(setting)),
+                extract(demo.input, **asdict(setting)), extract(demo.output, **asdict(setting)), cache,
             )
             scenes.append(scene)
             try:

@@ -10,7 +10,8 @@ import numpy as np
 
 from axiom.data.models import Demonstration, Grid, SolverTask
 
-from .execution import ExecutionLimits, ExecutionRun, run_program
+from .execution import DispatchStats, ExecutionLimits, ExecutionRun, run_program
+from .memo import TaskCache
 from .program import Program, ProgramComplexity
 from .tracing import ExecutionTrace, check_trace_events
 from .values import ExecutionFailure, is_arc_grid
@@ -93,13 +94,13 @@ class VerificationResult:
 
 def _verify_demonstration(
     index: int, program: Program, demo: Demonstration, limits: ExecutionLimits, trace_events: int | None,
-    retain_outputs: bool,
+    retain_outputs: bool, cache: TaskCache | None, dispatch: DispatchStats | None,
 ) -> DemonstrationResult:
     if type(demo) is not Demonstration or not is_arc_grid(demo.output):
         return DemonstrationResult(index, "invalid_demonstration")
 
     start = perf_counter_ns()
-    run = run_program(program, demo.input, limits=limits, trace_events=trace_events)
+    run = run_program(program, demo.input, limits=limits, trace_events=trace_events, cache=cache, dispatch=dispatch)
     outcome = run.outcome
     expected_shape = (demo.output.shape[0], demo.output.shape[1])
     if isinstance(outcome, ExecutionFailure):
@@ -130,6 +131,7 @@ def verify_program(
     program: Program, demonstrations: tuple[Demonstration, ...], *,
     limits: VerificationLimits = VerificationLimits(), trace_events: int | None = None,
     retain_outputs: bool = False, checkpoint: Callable[[], None] | None = None,
+    cache: TaskCache | None = None, dispatch: DispatchStats | None = None,
 ) -> VerificationResult:
     """Check each demonstration and optionally retain validated execution outputs."""
     check_trace_events(trace_events)
@@ -153,7 +155,9 @@ def verify_program(
         ):
             result = DemonstrationResult(index, "budget_exhausted")
         else:
-            result = _verify_demonstration(index, program, demo, limits.execution, trace_events, retain_outputs)
+            result = _verify_demonstration(
+                index, program, demo, limits.execution, trace_events, retain_outputs, cache, dispatch,
+            )
         attempted += result.attempted_steps
         results.append(result)
         if rejection is None and result.status != "match":

@@ -2,10 +2,10 @@
 
 **Last inspection** — 2027-01-01, local time in India
 
-**Last verified milestone** — [3.5, Bounded Program Search and Beam Search](#milestone-35--bounded-program-search-and-beam-search--2027-01-01)
+**Last verified milestone** — [3.6, Perception-Guided Search, Caching and Pruning](#milestone-36--perception-guided-search-caching-and-pruning--2027-01-01)
 
 **Status** — Phases 1 and 2 are complete. Their benchmark results are preserved.
-Phase 3 can synthesize and verify bounded multi-edit programs. Milestone 3.5 has owner approval.
+Phase 3 has optional guidance, caching, and pruning for bounded search. Milestone 3.6 has owner approval.
 
 ## Verified starting point
 
@@ -738,13 +738,78 @@ These figures describe the current search budget on the development split.
 .\.venv\Scripts\python.exe -B scripts\benchmark_dsl_search.py
 ```
 
+## Milestone 3.6 — Perception-Guided Search, Caching and Pruning — 2027-01-01
+
+- Added four independent [search switches](ARCHITECTURE.md#perception-guidance-caching-and-pruning)
+  for guidance, caching, sound pruning, and a heuristic state quota. Guidance
+  uses colour and area estimates before bounded shape, spatial, and grouped
+  correspondence checks. A task-local LRU caches validated operations and
+  grid prefixes plus perception results. Exact verification still governs
+  acceptance. The switches default to off.
+- All 478 tests passed on Windows with Python 3.11.9, including 12 new
+  [checks](../tests/test_dsl_search_tuning.py) for cache caps and isolation,
+  prefix reuse, bounded guidance, sound rewrites, distinct hypotheses, and
+  evaluator isolation. `pip check` passed. The evaluator timeout test used
+  Windows named-pipe access. Fixed-work comparisons with the committed 3.5
+  search matched decision events, work counters, and verified programs on
+  one synthetic fixture and 12 pinned development tasks.
+- The evaluator, split manifest, and earlier benchmark files match
+  `9e88f30`. Both original Phase 2 artifacts match their recorded digests.
+
+### Paired search ablations
+
+The [runner](../scripts/benchmark_dsl_search_ablation.py) compared all seven
+profiles on the same 320 development tasks at `k=1`. Each profile used width
+6, depth 3, 128 evaluations, a one-second search deadline, and the same
+expansion limits. The combined profile enables guidance, caching, and sound
+pruning. Combined plus quota also enables heuristic pruning. All profiles
+solved the same 14 tasks (4.38%). Validation and public evaluation files
+stayed unopened.
+
+| Profile | Search median / P95 | Evaluations | Physical verifier dispatches | Python-tracked peak median / P95 |
+| --- | ---: | ---: | ---: | ---: |
+| All off | 82.07 / 333.79 ms | 33,663 | 357,035 | 115 / 498 KiB |
+| Guidance | 88.68 / 358.74 ms | 33,654 | 356,692 | 180 / 539 KiB |
+| Cache | 73.03 / 286.03 ms | 33,639 | 107,250 | 559 / 4,260 KiB |
+| Sound pruning | 78.67 / 318.32 ms | 32,684 | 359,045 | 115 / 526 KiB |
+| State quota | 87.57 / 341.22 ms | 33,517 | 364,986 | 165 / 533 KiB |
+| Combined | 93.47 / 340.41 ms | 32,385 | 110,457 | 695 / 4,251 KiB |
+| Combined plus quota | 91.65 / 300.47 ms | 32,297 | 112,189 | 750 / 4,400 KiB |
+
+Cache hit rates were 62.04%, 64.74%, and 63.17% for cache, combined, and
+combined plus quota, respectively. Peak accounted cache use approached 8 MiB
+and reached 512 entries. Every task stayed within both limits. Cache alone
+recorded 10,777 evictions, 65,529 verifier runs that dispatched operations,
+and a median accounted cache peak of 1.10 MiB. All off recorded 105,659
+such verifier runs. Sound pruning alone removed 1,579 proposals, and the
+quota alone removed 7,242 states. The JSON contains those counters by task.
+
+Python-tracked peaks come from a separate 12-task development sample with
+aligned work caps and the deadline disabled. The timing pass used the
+deadline and left tracing and allocation profiling off. Cache alone had
+the lowest median and P95 in this pass. Guidance alone increased both
+latencies, and combined plus quota increased the median while reducing
+P95. These are preliminary results from one sequential pass per profile.
+
+Run `20270101T115238Z-aff67102a966` used a dirty checkout of `9e88f30`, source
+digest `181f20acfe1eb8d1ee55e528bb6fe2ab4baeddf09ea9d5af764c600c745cfc02`,
+ARC-AGI-1 revision `399030444e0ab0cc8b4e199870fb20b863846f34`, and the reviewed
+seed-42 manifest. It ran on an AMD Ryzen 7 7840HS with Windows AMD64
+10.0.26300, NumPy 2.4.6, and one OpenCV 5.1.0 thread. The versioned JSON is
+under `runs/dsl_search_ablation/`.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m pytest -q -W error -p no:cacheprovider
+.\.venv\Scripts\python.exe -B scripts\benchmark_dsl_search_ablation.py
+```
+
 ## Implementation and experimental status
 
 Grid-level perception, demonstration correspondence, desktop inspection and
 the grid and object DSL are implemented. Single-edit candidate generation,
-bounded beam search, trace capture, replay, and demonstration verification are
-available. Perception-guided pruning, neural and LLM components, routing and
-the observatory are planned.
+bounded beam search, perception-guided ranking, cache and pruning ablations,
+trace capture, replay, and demonstration verification are available. Neural
+and LLM components, routing and the observatory are planned.
 
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
@@ -757,7 +822,7 @@ under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**Milestone 3.6 — Perception-guided pruning** awaits a separate plan and approval.
+**Milestone 3.7 — Symbolic benchmarking** awaits a separate plan and approval.
 
 ## Future entries
 

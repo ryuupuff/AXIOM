@@ -1,6 +1,7 @@
 """Execute a prevalidated program against one ARC grid."""
 
 from dataclasses import dataclass, field
+from collections.abc import Hashable
 import json
 from time import perf_counter_ns
 from typing import cast
@@ -10,6 +11,7 @@ import numpy as np
 from axiom.data.models import Grid
 from axiom.data.validation import validate_grid
 
+from .memo import TaskCache, grid_key, scene_key
 from .objects import is_valid_scene, is_valid_selection
 from .operations import OPERATION_REGISTRY
 from .program import MAX_PROGRAM_STEPS, OperationCall, Program
@@ -48,6 +50,12 @@ class ExecutionRun:
 
 
 @dataclass(slots=True)
+class DispatchStats:
+    programs: int = 0
+    operations: int = 0
+
+
+@dataclass(slots=True)
 class _TraceCapture:
     limit: int
     input_grid: GridSnapshot | None = None
@@ -77,8 +85,19 @@ def _apply_step(current: RuntimeValue, step: OperationCall, index: int) -> Runti
     )
 
 
+def _memo_address(current: RuntimeValue, step: OperationCall) -> tuple[str, Hashable] | None:
+    if not isinstance(current, np.ndarray):
+        return None
+    if step.operation == "extract_objects":
+        return "scene", scene_key(current, **dict(step.parameters))
+    if OPERATION_REGISTRY[step.operation].output_type == ValueType.GRID:
+        return "operation", (grid_key(current), step)
+    return None
+
+
 def _interpret(
     program: Program, grid: Grid, limits: ExecutionLimits, capture: _TraceCapture | None,
+    cache: TaskCache | None, dispatch: DispatchStats | None,
 ) -> tuple[Grid | ExecutionFailure, int]:
     if type(program) is not Program:
         return ExecutionFailure("invalid_program", "execution requires a validated Program"), 0
@@ -96,9 +115,39 @@ def _interpret(
     source = np.array(grid, dtype=np.uint8, copy=True)
     source.setflags(write=False)
     current: RuntimeValue = source
-    for index, step in enumerate(program.steps):
+    # Step traces require every intermediate. Search traces do not request these snapshots.
+    if capture is not None:
+        cache = None
+    start_index = 0
+    prefix_origin = (grid_key(source), limits.max_steps) if cache is not None else None
+    if cache is not None:
+        for end in range(len(program.steps), 1, -1):
+            if OPERATION_REGISTRY[program.steps[end - 1].operation].output_type != ValueType.GRID:
+                continue
+            cached_prefix = cache.get("prefix", (prefix_origin, program.steps[:end]))
+            if is_arc_grid(cached_prefix):
+                current = cast(Grid, cached_prefix)
+                start_index = end
+                break
+    dispatched = False
+    for index in range(start_index, len(program.steps)):
+        step = program.steps[index]
         start = perf_counter_ns() if capture is not None and index < capture.limit else None
-        output = _apply_step(current, step, index)
+        address = _memo_address(current, step) if cache is not None else None
+        cached = cache.get(*address) if cache is not None and address is not None else None
+        if cached is not None and address is not None and address[0] == "scene" and not is_valid_scene(cached, current):
+            cached = None
+        if cached is None:
+            if dispatch is not None:
+                dispatch.operations += 1
+                if not dispatched:
+                    dispatch.programs += 1
+                    dispatched = True
+            output = _apply_step(current, step, index)
+            if cache is not None and address is not None and not isinstance(output, ExecutionFailure):
+                cache.put(*address, output)
+        else:
+            output = cast(RuntimeValue, cached)
         if capture is not None and start is not None:
             elapsed = perf_counter_ns() - start
             output_type = OPERATION_REGISTRY[step.operation].output_type
@@ -106,27 +155,32 @@ def _interpret(
         if isinstance(output, ExecutionFailure):
             return output, index + 1
         current = output
+        if cache is not None and index > 0 and isinstance(current, np.ndarray):
+            cache.put("prefix", (prefix_origin, program.steps[:index + 1]), current)
 
     # Program preflight requires its final value to be a grid.
     return cast(Grid, current), len(program.steps)
 
 
-def execute(program: Program, grid: Grid, *, limits: ExecutionLimits = ExecutionLimits()) -> Grid | ExecutionFailure:
+def execute(
+    program: Program, grid: Grid, *, limits: ExecutionLimits = ExecutionLimits(), cache: TaskCache | None = None,
+) -> Grid | ExecutionFailure:
     """Return a read-only uint8 grid or the first execution failure."""
-    return _interpret(program, grid, limits, None)[0]
+    return _interpret(program, grid, limits, None, cache, None)[0]
 
 
 def run_program(
     program: Program, grid: Grid, *, limits: ExecutionLimits = ExecutionLimits(), trace_events: int | None = None,
+    cache: TaskCache | None = None, dispatch: DispatchStats | None = None,
 ) -> ExecutionRun:
     """Count dispatches and optionally retain a bounded prefix of step events."""
     if trace_events is None:
-        outcome, attempted = _interpret(program, grid, limits, None)
+        outcome, attempted = _interpret(program, grid, limits, None, cache, dispatch)
         return ExecutionRun(outcome, attempted)
     check_trace_events(trace_events)
     capture = _TraceCapture(trace_events)
     start = perf_counter_ns()
-    outcome, attempted = _interpret(program, grid, limits, capture)
+    outcome, attempted = _interpret(program, grid, limits, capture, cache, dispatch)
     output_grid = snapshot(outcome) if isinstance(outcome, np.ndarray) else None
     trace = ExecutionTrace(
         program=program if type(program) is Program else None,
