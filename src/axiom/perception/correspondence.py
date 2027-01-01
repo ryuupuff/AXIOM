@@ -1,7 +1,7 @@
 """Object correspondence hypotheses for two solver-visible demonstration scenes."""
 
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 import numpy as np
@@ -180,6 +180,7 @@ def _index(scene: Scene) -> dict[ShapeSignature, dict[ShapeSignature, list[int]]
 
 def _orientation_options(
     source: ShapeSignature, targets: dict[ShapeSignature, list[int]],
+    before_compare: Callable[[], None] | None = None,
 ) -> Iterator[tuple[list[int], tuple[OrientedColourMap, ...]]]:
     raster = _raster(source)
     views = []
@@ -189,6 +190,8 @@ def _orientation_options(
             mask = view != _EMPTY_COLOUR_CELL
             views.append((reflect, degrees, mask, view[mask]))
     for key, indices in targets.items():
+        if before_compare is not None:
+            before_compare()
         target = _raster(key)
         target_mask = target != _EMPTY_COLOUR_CELL
         target_pixels = target[target_mask]
@@ -246,28 +249,44 @@ def _shape_changes(
     return tuple(changes)
 
 
-def correspond_objects(before: Scene, after: Scene) -> Correspondence:
-    """Describe compatible object changes without choosing a global assignment."""
+def iter_correspondence_groups(
+    before: Scene, after: Scene, *, before_compare: Callable[[], None] | None = None,
+) -> Iterator[VerifiedGroup | ColourConflict]:
+    """Yield grouped exact comparisons before computing overlaps or spatial context.
+
+    Call ``before_compare`` before each raster-pair comparison, including
+    comparisons that produce a colour conflict. The caller can stop iteration
+    early or raise from the callback to enforce its own work limit.
+    """
     input_index, output_index = _index(before), _index(after)
-    input_counts = [0] * len(before.objects)
-    output_counts = [0] * len(after.objects)
-    verified = []
-    conflicts = []
     for shape, sources in input_index.items():
         targets = output_index.get(shape)
         if not targets:
             continue
         for colour, source_indices in sources.items():
-            for target_indices, orientations in _orientation_options(colour, targets):
+            for target_indices, orientations in _orientation_options(colour, targets, before_compare):
                 left, right = tuple(source_indices), tuple(target_indices)
-                if not orientations:
-                    conflicts.append(ColourConflict(left, right))
-                    continue
-                verified.append(VerifiedGroup(left, right, orientations))
-                for source in left:
-                    input_counts[source] += len(right)
-                for target in right:
-                    output_counts[target] += len(left)
+                if orientations:
+                    yield VerifiedGroup(left, right, orientations)
+                else:
+                    yield ColourConflict(left, right)
+
+
+def correspond_objects(before: Scene, after: Scene) -> Correspondence:
+    """Describe compatible object changes without choosing a global assignment."""
+    input_counts = [0] * len(before.objects)
+    output_counts = [0] * len(after.objects)
+    verified = []
+    conflicts = []
+    for group in iter_correspondence_groups(before, after):
+        if isinstance(group, ColourConflict):
+            conflicts.append(group)
+            continue
+        verified.append(group)
+        for source in group.inputs:
+            input_counts[source] += len(group.outputs)
+        for target in group.outputs:
+            output_counts[target] += len(group.inputs)
 
     verified.sort(key=lambda group: (group.inputs[0], group.outputs[0]))
     conflicts.sort(key=lambda group: (group.inputs[0], group.outputs[0]))

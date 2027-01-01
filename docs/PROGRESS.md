@@ -2,10 +2,10 @@
 
 **Last inspection** — 2027-01-01, local time in India
 
-**Last verified milestone** — [3.3, Program Composition, Execution and Verification](#milestone-33--program-composition-execution-and-verification--2027-01-01)
+**Last verified milestone** — [3.4, Candidate Generation and Parameter Inference](#milestone-34--candidate-generation-and-parameter-inference--2027-01-01)
 
 **Status** — Phases 1 and 2 are complete. Their benchmark results are preserved.
-Phase 3 can execute, trace, and verify supplied programs. Milestone 3.3 has owner approval.
+Phase 3 can generate, execute, and verify single-edit candidates. Milestone 3.4 has owner approval.
 
 ## Verified starting point
 
@@ -624,12 +624,69 @@ trace JSON export overhead remain unmeasured.
 .\.venv\Scripts\python.exe -B scripts\benchmark_dsl_verification.py
 ```
 
+## Milestone 3.4 — Candidate Generation and Parameter Inference — 2027-01-01
+
+- Added [demonstration-only inference](../src/axiom/dsl/candidates.py) for
+  single grid operations and single object edits. Hypotheses share the DSL's
+  parameter contracts and canonical program format. Evidence can identify
+  the demonstration, segmentation, input and output objects, bounds, or
+  aligned colour bindings. Distinct programs retain their provenance even
+  when they match the same demonstrations.
+- Reused [Phase 2 grouped comparisons](../src/axiom/perception/correspondence.py)
+  without generating spatial context during inference. Default limits are 64
+  candidates, four scene settings, and 4,096 charged checks per task. Some
+  settings and demonstrations can exhaust their work share before the task
+  reaches its overall limit. The original Phase 2 correspondence entry point
+  retains its existing behavior.
+- All 443 tests passed on Windows with Python 3.11.9, including 30 new
+  [synthetic checks](../tests/test_dsl_candidates.py). They cover supported
+  edit and selector families, ambiguous alternatives, conflicting evidence,
+  stable provenance, and bounded dense input. `pip check` passed. The
+  evaluator timeout test used Windows named-pipe access. The evaluator, split
+  manifest, and previous benchmark files match `280d45f`. Both Phase 2 run
+  artifacts still match their recorded SHA-256 digests.
+
+### Candidate coverage and latency
+
+The [runner](../scripts/benchmark_dsl_candidates.py) verified all retained
+candidates on every demonstration and scored only the first verified program
+at `k=1` on each of the 320 development tasks. Both synthetic fixtures with
+known programs generated those programs. The dense synthetic fixture stopped
+at 4,096 charged checks. The 80-task validation split and the public
+evaluation set stayed unopened.
+
+| Measure | Development result |
+| --- | ---: |
+| Tasks with candidates | 115 / 320 |
+| Tasks with at least one exact demonstration match | 15 / 320 |
+| Generated / verified programs | 5,582 / 61 |
+| Exact task accuracy, `k=1` | 13 / 320 (4.06%) |
+| Abstentions / evaluator failures | 307 / 0 |
+| Generation median / P95 across all tasks | 5.26 / 37.86 ms |
+| Verification median / P95 on the 115 nonempty batches | 31.51 / 95.31 ms |
+
+Candidate, scene-setting, and evidence limits truncated 68, 46, and 55 tasks,
+respectively. The counts can overlap. Ordered candidate fingerprints and
+verification counts matched across both independent runs. The latest run,
+`20270101T105412Z-269774657139`, used a dirty checkout of `280d45f`, source digest
+`a5de202544e3c89b13e3a3582c44d16e18e0f6489f095bc6bed009ec294d30fd`, the pinned
+ARC-AGI-1 revision `399030444e0ab0cc8b4e199870fb20b863846f34`, and the reviewed
+manifest with seed 42. It ran on an AMD Ryzen 7 7840HS with Windows AMD64
+10.0.26300, NumPy 2.4.6, and one OpenCV 5.1.0 thread. The JSON with the manifest
+digest, per-task results, and configuration is under `runs/dsl_candidates/`.
+These are development results for the supported single-edit families.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m pytest -q -W error -p no:cacheprovider
+.\.venv\Scripts\python.exe -B scripts\benchmark_dsl_candidates.py
+```
+
 ## Implementation and experimental status
 
 Grid-level perception, demonstration correspondence, desktop inspection and
-the grid and object DSL are implemented. Supplied programs support trace capture,
-replay, and demonstration verification. Candidate generation, search, neural and
-LLM components, routing and the observatory are planned.
+the grid and object DSL are implemented. Single-edit candidate generation,
+trace capture, replay, and demonstration verification are available. Program
+search, neural and LLM components, routing and the observatory are planned.
 
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
@@ -642,7 +699,7 @@ under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
 
 ## Next milestone
 
-**Milestone 3.4 — Candidate generation** awaits a separate plan and approval.
+**Milestone 3.5 — Bounded program search** awaits a separate plan and approval.
 
 ## Future entries
 

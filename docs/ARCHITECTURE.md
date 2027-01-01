@@ -362,6 +362,42 @@ program and limits. Compare JSON from `to_json(include_timing=False)` to check
 replayed events and outcomes independently of wall-clock variation. Trace
 capture leaves the execution budget and candidate decision unchanged.
 
+#### Candidate generation and parameter inference
+
+Milestone 3.4 accepts only a tuple of demonstrations. Each candidate is one
+whole-grid operation or an object extraction and selector followed by one
+edit. Whole-grid orientations must match every demonstration. Recolouring
+merges compatible aligned-cell bindings. Cropping finds candidate origins
+using an observed target colour and checks the same absolute bounds across
+demonstrations. Several matching windows or orientations can survive.
+
+Object inference ranks background colours by border and whole-grid votes and
+tries bounded connectivity and grouping variants. It reuses Phase 2's grouped
+raster comparisons before any spatial relationships or overlap heuristics.
+Exact layouts and observed origins suggest translations, rotations,
+reflections, recolouring, and copies. Pixels cleared to the explicit
+background provide removal evidence. Object rotations and reflections must fit
+the DSL's supported orientations and top-left anchor. Colour, area, shape,
+bounding-box and rank predicates are checked using the DSL selector. Recolour
+bindings must agree over all objects selected across the demonstrations.
+Other object proposals may have partial support and go to the exact verifier.
+
+Default limits are 64 returned programs, four scene settings, and 4,096
+charged evidence checks per task. Charged work includes grid checks, target
+windows, raster comparisons, expanded object pairs, and selector work. A
+deterministic share for each setting and demonstration limits dense evidence
+and leaves room for selector binding. Separate counters report candidate,
+scene, and evidence truncation. Candidates are deduplicated by canonical
+program bytes, then ordered by the number of supporting demonstrations,
+program length, and canonical bytes. The versioned candidate report records
+which demonstrations, scene settings, object links, bounds, and observed
+grid colour maps support each program.
+
+Development scoring verifies retained candidates and submits the first
+demonstration-verified program through the evaluator at `k=1`. A failure on a
+test input causes abstention. Generation and ordering use no test input or
+expected test grid. The symbolic search that composes edits is a later stage.
+
 Begin with bounded enumeration of short programs. Consider beam search when
 measured search growth warrants pruning. Record the depth, width, ordering,
 deduplication policy and execution limits. Run allowed operations in a bounded
