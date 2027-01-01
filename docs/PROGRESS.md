@@ -2,10 +2,10 @@
 
 **Last inspection** — 2027-01-01, local time in India
 
-**Last verified milestone** — [3.6, Perception-Guided Search, Caching and Pruning](#milestone-36--perception-guided-search-caching-and-pruning--2027-01-01)
+**Last verified milestone** — [3.7, Symbolic Solver Benchmarking and Failure Analysis](#milestone-37--symbolic-solver-benchmarking-and-failure-analysis--2027-01-01)
 
-**Status** — Phases 1 and 2 are complete. Their benchmark results are preserved.
-Phase 3 has optional guidance, caching, and pruning for bounded search. Milestone 3.6 has owner approval.
+**Status** — Phases 1–3 are complete. Their benchmark results are preserved.
+Milestone 3.7 closed Phase 3 on 2027-01-01.
 
 ## Verified starting point
 
@@ -803,6 +803,24 @@ under `runs/dsl_search_ablation/`.
 .\.venv\Scripts\python.exe -B scripts\benchmark_dsl_search_ablation.py
 ```
 
+## Milestone 3.7 — Symbolic Solver Benchmarking and Failure Analysis — 2027-01-01
+
+- The [Phase 3 benchmark](PHASE3_SYMBOLIC_BENCHMARK.md) records the schedule,
+  compute curves, paired timing, failure evidence, and reproduction commands.
+  The 320-task development sweep selected width 2, depth 3 and 128 evaluations
+  per task before internal validation opened.
+- Both symbolic modes solved 16/320 development tasks and 4/80 internal
+  validation tasks at `k=1` and `k=3`. The Phase 1 combined rules scored
+  8/320 and 3/80. Fixed-work cache parity held at every setting. At the
+  one-second reference budget, the cached median improved in all four
+  pairs by 6.2–11.8%. Caching increased both wall percentiles under a
+  depth-1 limit and under a 32-evaluation cap.
+- All 490 tests passed on Windows with Python 3.11.9 and named-pipe access.
+  `pip check` passed. The artifact audit matched split IDs, counters,
+  candidate caps and the freeze record, and replayed 25 recorded
+  executions. The Phase 2 artifact digests and earlier benchmark files match
+  their prior results. Public evaluation remains reserved.
+
 ## Implementation and experimental status
 
 Grid-level perception, demonstration correspondence, desktop inspection and
@@ -814,15 +832,15 @@ and LLM components, routing and the observatory are planned.
 No genuinely unseen external evaluation set has been established. The public
 held-out evaluation set remains reserved for a frozen protocol.
 
-Baseline accuracy, latency, candidate counts and evaluation process CPU time
-are recorded. Solver-only CPU time, peak memory and cost remain unmeasured.
-Accuracy-versus-compute and accuracy-versus-cost curves,
-calibration and abstention studies, ablations and failure analysis are planned
-under the [experimental protocol](ARCHITECTURE.md#experimental-protocol).
+Fixed-work symbolic accuracy, latency, solver CPU time, cache allocation and
+candidate counts are recorded alongside the Phase 1 baseline. The Phase 3
+report includes development accuracy-versus-compute curves and failure
+analysis. The [experimental protocol](ARCHITECTURE.md#experimental-protocol)
+covers future cross-strategy comparisons, cost measurements and calibration.
 
 ## Next milestone
 
-**Milestone 3.7 — Symbolic benchmarking** awaits a separate plan and approval.
+Phase 4 requires a separate milestone plan and approval.
 
 ## Future entries
 

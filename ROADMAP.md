@@ -42,8 +42,10 @@ reasoning trace integration remains planned separately.
 
 ## Phase 3 — DSL and symbolic program synthesis
 
-**Status** — Complete through Milestone 3.6, Perception-Guided Search, Caching
-and Pruning. Symbolic benchmarking requires a separate plan and approval.
+**Status** — Complete on 2027-01-01 with Milestone 3.7, Symbolic Solver
+Benchmarking and Failure Analysis. The
+[Phase 3 technical report](docs/PHASE3_SYMBOLIC_BENCHMARK.md) records the frozen
+configuration, benchmarks and representative failures.
 
 Define typed transformations, a bounded interpreter and deterministic candidate
 search. Test composition, invalid operations, duplicate handling and budget

@@ -562,8 +562,9 @@ where enforceable, candidate executions, ranking passes, requests, input and
 output tokens, currency spend and submitted attempts. Set unused actions to zero.
 Declare unavailable measurements and unenforceable limits explicitly. Log
 overruns and classify them using a predefined rule. Pick feasible numeric levels
-from development pilots, then freeze them before evaluating. No numeric budget
-has been measured or selected yet.
+from development pilots, then freeze them before evaluating. The
+[Phase 3 symbolic benchmark](PHASE3_SYMBOLIC_BENCHMARK.md) records the fixed-work
+symbolic schedule and the budget frozen for internal validation.
 
 ### Scoring and reporting
 
