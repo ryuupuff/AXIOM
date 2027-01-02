@@ -605,10 +605,21 @@ under the frozen protocol, never for tuning.
 
 ## Application and deployment
 
-A future FastAPI service can run the same engine as the benchmark harness.
-A Next.js and TypeScript observatory can replay sanitized events, render grid
-changes and show resource use alongside candidate decisions. Introduce React Flow,
-D3, containers and CI when required by tested features. Deployment needs approval.
+The [local Observatory prototype](OBSERVATORY_ROADMAP.md) starts with a
+Next.js shell and a loopback FastAPI service in separate directories.
+FastAPI imports the installed symbolic engine. Next.js forwards only the
+versioned health and OpenAPI paths in F.1. The shell displays a synthetic
+grid illustration and the live service's version information.
+
+Future prototype dataset routes will accept task IDs resolved exclusively
+against the pinned development split and project the engine's
+`SolverTask` view into explicit response models. Raw dataset files and
+evaluator records stay outside the API surface.
+
+Future Observatory milestones can replay sanitized events, render grid
+changes and show resource use alongside candidate decisions. Introduce
+React Flow, charting, containers and CI when required by tested features.
+Deployment needs approval.
 
 ## Provisional decision log
 

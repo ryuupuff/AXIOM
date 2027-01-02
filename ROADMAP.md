@@ -5,6 +5,9 @@ for the research protocol and [engineering instructions](AGENTS.md) for the appr
 The sequence below is provisional. A milestone can pass with a negative result if
 its tests and evidence meet the agreed criteria. No accuracy gain is assumed.
 
+The local [Reasoning Observatory prototype](docs/OBSERVATORY_ROADMAP.md)
+has its own F.1–F.7 milestones.
+
 ## Milestone 0 — Project governance and research foundations
 
 **Deliverables** — `AGENTS.md`, `ROADMAP.md`, `docs/ARCHITECTURE.md` and `docs/PROGRESS.md`.

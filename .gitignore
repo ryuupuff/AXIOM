@@ -11,6 +11,13 @@ venv/
 .pytest_cache/
 .coverage
 
+# Observatory frontend
+frontend/node_modules/
+frontend/.next/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo
+frontend/.npm-cache/
+
 # Datasets
 datasets/
 

@@ -1,11 +1,12 @@
 # AXIOM development progress
 
-**Last inspection** — 2027-01-01, local time in India
+**Last inspection** - 2027-01-02, local time in India
 
-**Last verified milestone** — [3.7, Symbolic Solver Benchmarking and Failure Analysis](#milestone-37--symbolic-solver-benchmarking-and-failure-analysis--2027-01-01)
+**Last verified research milestone** - [3.7, Symbolic Solver Benchmarking and Failure Analysis](#milestone-37--symbolic-solver-benchmarking-and-failure-analysis--2027-01-01)
 
 **Status** — Phases 1–3 are complete. Their benchmark results are preserved.
 Milestone 3.7 closed Phase 3 on 2027-01-01.
+The separate Observatory prototype completed F.1 on 2027-01-02.
 
 ## Verified starting point
 
@@ -821,6 +822,21 @@ under `runs/dsl_search_ablation/`.
   executions. The Phase 2 artifact digests and earlier benchmark files match
   their prior results. Public evaluation remains reserved.
 
+## Observatory F.1 - Application Foundation - 2027-01-02
+
+- Added the [prototype roadmap](OBSERVATORY_ROADMAP.md) and
+  [Windows development guide](OBSERVATORY_LOCAL_DEV.md). The Next.js shell
+  shows the installed AXIOM version through the loopback FastAPI v1 health
+  endpoint. FastAPI imports the symbolic engine and starts without opening
+  ARC task records.
+- Verified lockfile installation, the Next.js production build, TypeScript
+  checking, and keyboard navigation at 1,440 and 375 pixels wide. A live
+  browser request displayed engine `0.1.0`; the same page disconnected
+  when FastAPI stopped and recovered after restart and refresh.
+- The 492 engine and API tests passed with Windows named-pipe access.
+  Phase 2 and Phase 3 benchmark artifact digests matched their recorded
+  values.
+
 ## Implementation and experimental status
 
 Grid-level perception, demonstration correspondence, desktop inspection and
@@ -840,7 +856,8 @@ covers future cross-strategy comparisons, cost measurements and calibration.
 
 ## Next milestone
 
-Phase 4 requires a separate milestone plan and approval.
+Observatory F.2 and research Phase 4 each require a separate milestone plan
+and approval.
 
 ## Future entries
 
