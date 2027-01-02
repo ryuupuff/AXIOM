@@ -6,7 +6,7 @@
 
 **Status** — Phases 1–3 are complete. Their benchmark results are preserved.
 Milestone 3.7 closed Phase 3 on 2027-01-01.
-The separate Observatory prototype completed F.1 on 2027-01-02.
+The separate Observatory prototype completed F.2 on 2027-01-02.
 
 ## Verified starting point
 
@@ -837,6 +837,25 @@ under `runs/dsl_search_ablation/`.
   Phase 2 and Phase 3 benchmark artifact digests matched their recorded
   values.
 
+## Observatory F.2 - Interactive ARC Dataset Explorer - 2027-01-02
+
+- Added versioned task list and detail endpoints and a bookmarkable
+  Explorer with ID search, filters, pagination, keyboard navigation,
+  and fit and zoom controls. The [local guide](OBSERVATORY_LOCAL_DEV.md)
+  records the contracts and controls.
+- Automated API tests collected exactly the 320 pinned development IDs
+  in manifest order. The tests covered invalid IDs, other-split requests,
+  unavailable checkouts, and identical API responses after changing the
+  expected test grids in a synthetic fixture.
+- Live browser checks at 375, 768, and 1,440 pixels covered loading,
+  search and filters, pagination, URL history, rectangular grid geometry,
+  zoom, and a bookmarked task with two test inputs. The same page recovered
+  via Retry after a backend outage. All ten palette entries match the
+  pinned ARC-AGI-1 stylesheet.
+- The 497 Python tests, production build, TypeScript check, and `pip check`
+  passed. The desktop Explorer and symbolic solver sources were preserved,
+  and seven historical benchmark artifacts matched their recorded digests.
+
 ## Implementation and experimental status
 
 Grid-level perception, demonstration correspondence, desktop inspection and
@@ -856,8 +875,8 @@ covers future cross-strategy comparisons, cost measurements and calibration.
 
 ## Next milestone
 
-Observatory F.2 and research Phase 4 each require a separate milestone plan
-and approval.
+Observatory F.3 and research Phase 4 each require a separate milestone
+plan and approval.
 
 ## Future entries
 

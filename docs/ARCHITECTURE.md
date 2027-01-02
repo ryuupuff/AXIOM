@@ -607,14 +607,16 @@ under the frozen protocol, never for tuning.
 
 The [local Observatory prototype](OBSERVATORY_ROADMAP.md) starts with a
 Next.js shell and a loopback FastAPI service in separate directories.
-FastAPI imports the installed symbolic engine. Next.js forwards only the
-versioned health and OpenAPI paths in F.1. The shell displays a synthetic
-grid illustration and the live service's version information.
+FastAPI imports the installed symbolic engine. Next.js forwards the
+versioned health, OpenAPI, and task paths to FastAPI. The Dataset Explorer
+uses the official ARC-AGI-1 palette and consumes paginated metadata and
+individual tasks.
 
-Future prototype dataset routes will accept task IDs resolved exclusively
-against the pinned development split and project the engine's
-`SolverTask` view into explicit response models. Raw dataset files and
-evaluator records stay outside the API surface.
+The task API lazily verifies the pinned manifest and checkout with the
+existing loader and retains only development `SolverTask` views. It
+resolves task IDs from that snapshot and serializes explicit demonstration
+and test-input fields. Raw dataset files and evaluator records stay outside
+the API surface.
 
 Future Observatory milestones can replay sanitized events, render grid
 changes and show resource use alongside candidate decisions. Introduce

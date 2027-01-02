@@ -1,0 +1,237 @@
+.heading {
+  margin-bottom: 1.65rem;
+}
+
+.heading p,
+.position {
+  font-family: var(--font-geist-mono), monospace;
+  color: var(--muted-foreground);
+  font-size: 0.73rem;
+}
+
+.heading p span { padding-inline: 0.27rem; color: var(--primary); }
+
+.heading h1 {
+  margin-top: 0.4rem;
+  font-size: clamp(2.15rem, 4.6vw, 3.75rem);
+  font-weight: 570;
+  letter-spacing: -0.065em;
+  line-height: 1;
+}
+
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(14rem, 16.6rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.15rem;
+}
+
+.catalog,
+.detail {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.catalog { position: sticky; top: 1rem; }
+.catalogControls { padding: 0.95rem; }
+
+.catalogHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.catalogHeading h2 { font-size: 1rem; font-weight: 620; }
+.catalogHeading span, .pagination span { color: var(--muted-foreground); font-size: 0.72rem; }
+
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.42rem;
+}
+
+.search input,
+.filters select {
+  width: 100%;
+  min-width: 0;
+  height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.37rem;
+  padding: 0 0.54rem;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.78rem;
+}
+
+.search input::placeholder { color: var(--muted-foreground); }
+.search button { width: 2.5rem; padding: 0; }
+.search input:focus-visible, .filters select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.filters > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--muted-foreground);
+  font-size: 0.69rem;
+}
+
+.filters select { height: 2.15rem; font-size: 0.74rem; }
+
+.clear {
+  margin-top: 0.55rem;
+  color: var(--primary);
+  font-size: 0.73rem;
+  cursor: pointer;
+}
+
+.clear:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.taskList {
+  max-height: min(32rem, 54vh);
+  overflow-y: auto;
+  padding: 0.35rem;
+  border-top: 1px solid var(--border);
+  scrollbar-color: #42574d var(--card);
+}
+
+.taskList a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 0.12rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 0.38rem;
+  padding: 0.48rem 0.57rem;
+}
+
+.taskList a:hover { background: var(--muted); }
+.taskList a:focus-visible { outline-offset: -2px; }
+.taskList a[aria-current="page"] { border-color: #36584c; background: #1a3027; }
+.taskList a[aria-current="page"] .taskId { color: var(--accent-foreground); }
+.taskList svg { grid-area: 1 / 2 / 3; color: #8daba0; }
+.taskId { font: 0.84rem var(--font-geist-mono), monospace; }
+.taskCounts { grid-column: 1; color: var(--muted-foreground); font-size: 0.68rem; }
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  border-top: 1px solid var(--border);
+  padding: 0.58rem 0.75rem;
+}
+
+.pagination button, .zoom button { height: 2rem; min-width: 2rem; padding-inline: 0.45rem; }
+
+.state {
+  display: grid;
+  justify-items: start;
+  gap: 0.62rem;
+  padding: 1rem;
+  color: var(--muted-foreground);
+  font-size: 0.84rem;
+}
+
+.state[role="alert"] p:first-child { color: var(--warning); }
+
+.taskHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.72rem;
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 1.2rem;
+}
+
+.taskHeader h2 {
+  margin-top: 0.18rem;
+  color: var(--foreground);
+  font: 570 clamp(1.4rem, 3vw, 2.2rem) var(--font-geist-mono), monospace;
+  letter-spacing: -0.05em;
+}
+
+.adjacent, .zoom { display: flex; gap: 0.38rem; }
+.adjacent > * { height: 2.15rem; padding-inline: 0.67rem; font-size: 0.76rem; }
+
+.taskToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.74rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0.62rem 1.2rem;
+}
+
+.sectionLinks { display: flex; gap: 0.85rem; }
+.sectionLinks a { color: var(--muted-foreground); font-size: 0.78rem; }
+.sectionLinks a:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+.sectionLinks span { margin-left: 0.14rem; color: var(--primary); font: 0.68rem var(--font-geist-mono), monospace; }
+.zoom button { font: 0.72rem var(--font-geist-mono), monospace; }
+.zoom button:nth-child(2) { min-width: 2.8rem; }
+
+.gridSection { padding: 1rem 1.2rem 1.15rem; scroll-margin-top: 0.75rem; }
+.gridSection + .gridSection { border-top: 1px solid var(--border); }
+.gridSection h3 { margin-bottom: 0.68rem; font-size: 0.95rem; font-weight: 610; }
+
+.example {
+  min-width: 0;
+  padding: 0.72rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: #151e19;
+}
+
+.example + .example { margin-top: 0.65rem; }
+.example h4 { margin-bottom: 0.55rem; color: var(--muted-foreground); font-size: 0.73rem; font-weight: 500; }
+.gridPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.pairArrow { align-self: center; margin-top: 1.45rem; color: #8daba0; }
+
+.testGrids {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.65rem;
+}
+
+.testGrids .testExample { margin-top: 0; }
+
+@media (max-width: 1080px) {
+  .workbench { grid-template-columns: minmax(12.1rem, 14.5rem) minmax(0, 1fr); gap: 0.85rem; }
+}
+
+@media (max-width: 900px) {
+  .workbench { grid-template-columns: 1fr; }
+  .catalog { position: static; }
+  .taskList { max-height: 12.1rem; }
+}
+
+@media (max-width: 480px) {
+  .heading { margin-bottom: 0.95rem; }
+  .taskList { max-height: 8rem; }
+  .catalogControls, .taskHeader, .taskToolbar, .gridSection { padding: 0.75rem; }
+  .taskHeader { align-items: flex-start; }
+  .adjacent { align-self: flex-end; }
+  .gridPair, .testGrids { grid-template-columns: minmax(0, 1fr); gap: 0.68rem; }
+  .pairArrow { display: none; }
+}

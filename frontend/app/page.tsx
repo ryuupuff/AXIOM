@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, Box, ChartNoAxesCombined, Grid2X2, Network, Workflow } from "lucide-react";
+import { Activity, ArrowUpRight, Box, ChartNoAxesCombined, Network, Workflow } from "lucide-react";
 import Link from "next/link";
 
 import { EngineDetails } from "@/components/engine-details";
@@ -6,7 +6,6 @@ import { GridPreview } from "@/components/grid-preview";
 import { buttonVariants } from "@/components/ui/button";
 
 const plannedTools = [
-  { name: "Dataset Explorer", icon: Grid2X2 },
   { name: "Perception Inspector", icon: Box },
   { name: "Symbolic Solver", icon: Workflow },
   { name: "Search Traces", icon: Network },
@@ -21,8 +20,8 @@ export default function OverviewPage() {
           <p className="workspace-label"><span /> ARC-AGI Research</p>
           <h1 id="page-title">Reasoning<br />Observatory</h1>
           <p className="hero-description">A research workspace for exploring ARC grids, inspecting objects, and tracing symbolic programs.</p>
-          <Link href="/system" className={buttonVariants()}>
-            System status <ArrowUpRight aria-hidden="true" />
+          <Link href="/explorer" className={buttonVariants()}>
+            Open Dataset Explorer <ArrowUpRight aria-hidden="true" />
           </Link>
         </div>
         <GridPreview />

@@ -21,7 +21,7 @@ export function EngineDetails() {
         </div>
         <div><dt>Engine version</dt><dd>{health?.engine_version ?? "—"}</dd></div>
         <div><dt>API version</dt><dd>{health?.api_version ?? "—"}</dd></div>
-        <div><dt>Dataset API</dt><dd>Unavailable</dd></div>
+        <div><dt>Dataset scope</dt><dd>Development</dd></div>
       </dl>
       {connection.state === "disconnected" && (
         <p className="connection-help">Check that FastAPI is running on port 8000, then refresh the connection from System status.</p>

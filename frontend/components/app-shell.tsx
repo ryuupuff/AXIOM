@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, LayoutGrid, Radio, Terminal } from "lucide-react";
+import { ChevronRight, Grid2X2, LayoutGrid, Radio, Terminal } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -9,6 +9,7 @@ import { useHealth } from "@/components/health-provider";
 
 const navigation = [
   { href: "/", label: "Overview", icon: LayoutGrid },
+  { href: "/explorer", label: "Dataset Explorer", icon: Grid2X2 },
   { href: "/system", label: "System status", icon: Radio },
 ];
 

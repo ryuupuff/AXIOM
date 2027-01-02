@@ -15,6 +15,6 @@ separate approval.
 | F.6 · Benchmark Analytics | Use Recharts to display measured development accuracy versus compute from versioned artifacts, including run provenance and units. |
 | F.7 · Local Integration | Verify the local workflows and define the capability and telemetry contracts for later neural, hybrid, and adaptive strategies. |
 
-The [local development guide](OBSERVATORY_LOCAL_DEV.md) covers the F.1
-toolchain, API contract and verification. The backend API is the boundary
-for future development-only dataset access and solver-visible task data.
+The [local development guide](OBSERVATORY_LOCAL_DEV.md) covers the
+toolchain, API contract, Explorer controls, and verification. The backend
+API restricts dataset access to development tasks and solver-visible data.
