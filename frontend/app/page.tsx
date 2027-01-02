@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, Box, ChartNoAxesCombined, Network, Workflow } from "lucide-react";
+import { Activity, ArrowUpRight, ChartNoAxesCombined, Network, Workflow } from "lucide-react";
 import Link from "next/link";
 
 import { EngineDetails } from "@/components/engine-details";
@@ -6,7 +6,6 @@ import { GridPreview } from "@/components/grid-preview";
 import { buttonVariants } from "@/components/ui/button";
 
 const plannedTools = [
-  { name: "Perception Inspector", icon: Box },
   { name: "Symbolic Solver", icon: Workflow },
   { name: "Search Traces", icon: Network },
   { name: "Benchmark Analytics", icon: ChartNoAxesCombined },

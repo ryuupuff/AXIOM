@@ -272,13 +272,17 @@ def iter_correspondence_groups(
                     yield ColourConflict(left, right)
 
 
-def correspond_objects(before: Scene, after: Scene) -> Correspondence:
-    """Describe compatible object changes without choosing a global assignment."""
+def correspond_objects(
+    before: Scene, after: Scene, *,
+    before_compare: Callable[[], None] | None = None,
+    include_anchor_relationships: bool = True,
+) -> Correspondence:
+    """Describe compatible changes, optionally bounding comparisons and deferring spatial context."""
     input_counts = [0] * len(before.objects)
     output_counts = [0] * len(after.objects)
     verified = []
     conflicts = []
-    for group in iter_correspondence_groups(before, after):
+    for group in iter_correspondence_groups(before, after, before_compare=before_compare):
         if isinstance(group, ColourConflict):
             conflicts.append(group)
             continue
@@ -310,8 +314,10 @@ def correspond_objects(before: Scene, after: Scene) -> Correspondence:
     )
     context = AnchorContext(
         anchors,
-        tuple(iter_relationships(before, involving={source for source, _ in anchors})),
-        tuple(iter_relationships(after, involving={target for _, target in anchors})),
+        tuple(iter_relationships(before, involving={source for source, _ in anchors}))
+        if include_anchor_relationships else (),
+        tuple(iter_relationships(after, involving={target for _, target in anchors}))
+        if include_anchor_relationships else (),
     )
     return Correspondence(
         input_origins=tuple(obj.bbox[:2] for obj in before.objects),

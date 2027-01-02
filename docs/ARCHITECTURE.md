@@ -618,6 +618,18 @@ resolves task IDs from that snapshot and serializes explicit demonstration
 and test-input fields. Raw dataset files and evaluator records stay outside
 the API surface.
 
+The Inspector uses the same catalog for each scene, descriptor, relationship,
+correspondence, and export request. Layout overlays use Python-generated
+mask cells and geometry. Scene and analysis query keys carry the task, entry,
+side, and relevant segmentation settings. Changing the scene clears object
+selection and cancels superseded requests. The backend bounds its per-app
+LRUs to 32 scenes, 12 incident relationship sets, and 8 grouped correspondence
+results. Scene loading performs segmentation only. The web correspondence
+path defers anchor relationships and caps raster comparisons. Existing
+desktop callers retain the default anchor analysis. The
+[Inspector measurements](OBSERVATORY_LOCAL_DEV.md#dense-scene-measurements)
+record the dense development case.
+
 Future Observatory milestones can replay sanitized events, render grid
 changes and show resource use alongside candidate decisions. Introduce
 React Flow, charting, containers and CI when required by tested features.

@@ -39,7 +39,12 @@ def test_versioned_openapi_and_no_raw_dataset_routes() -> None:
     async def check() -> None:
         async with AsyncClient(transport=ASGITransport(app=create_app()), base_url="http://localhost") as client:
             contract = (await client.get("/api/v1/openapi.json")).json()
-            assert set(contract["paths"]) == {"/api/v1/health", "/api/v1/tasks", "/api/v1/tasks/{task_id}"}
+            scenes = "/api/v1/tasks/{task_id}/scenes/{role}/{entry}"
+            assert set(contract["paths"]) == {
+                "/api/v1/health", "/api/v1/tasks", "/api/v1/tasks/{task_id}", scenes,
+                f"{scenes}/objects/{{object_id}}", f"{scenes}/objects/{{object_id}}/relationships",
+                f"{scenes}/export", "/api/v1/tasks/{task_id}/demonstrations/{entry}/correspondence",
+            }
             schema = contract["components"]["schemas"]["HealthResponse"]
             assert set(schema["properties"]) == {"status", "api_version", "engine_version"}
             assert set(schema["required"]) == set(schema["properties"])

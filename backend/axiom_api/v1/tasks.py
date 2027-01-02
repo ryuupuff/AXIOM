@@ -1,5 +1,6 @@
 """Expose only solver-visible tasks from the pinned ARC development split."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
@@ -11,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from axiom.data import SolverTask, load_split
 
 GridResponse = list[list[int]]
+TaskId = Annotated[str, PathParameter(pattern=r"^[0-9a-fA-F]{8}$")]
 
 
 class TaskListQuery(BaseModel):
@@ -54,18 +56,23 @@ class TaskDetail(BaseModel):
 
 
 @dataclass(frozen=True, slots=True)
-class _Catalog:
+class TaskCatalog:
     tasks: dict[str, SolverTask]
     summaries: tuple[TaskSummary, ...]
     positions: dict[str, int]
 
+    def task(self, task_id: str) -> SolverTask:
+        task = self.tasks.get(task_id)
+        if task is None:
+            raise HTTPException(404, "Task not found")
+        return task
 
-def task_router(dataset_root: Path) -> APIRouter:
-    router = APIRouter(prefix="/api/v1")
-    catalog: _Catalog | None = None
+
+def development_catalog(dataset_root: Path) -> Callable[[], TaskCatalog]:
+    catalog: TaskCatalog | None = None
     lock = Lock()
 
-    def load_catalog() -> _Catalog:
+    def load_catalog() -> TaskCatalog:
         nonlocal catalog
         with lock:
             if catalog is None:
@@ -73,7 +80,7 @@ def task_router(dataset_root: Path) -> APIRouter:
                     tasks = load_split(dataset_root, "development")
                 except (OSError, RuntimeError, ValueError):
                     raise HTTPException(503, "ARC development dataset is unavailable") from None
-                catalog = _Catalog(
+                catalog = TaskCatalog(
                     tasks=tasks,
                     summaries=tuple(
                         TaskSummary(
@@ -86,6 +93,12 @@ def task_router(dataset_root: Path) -> APIRouter:
                     positions={task_id: index for index, task_id in enumerate(tasks)},
                 )
             return catalog
+
+    return load_catalog
+
+
+def task_router(load_catalog: Callable[[], TaskCatalog]) -> APIRouter:
+    router = APIRouter(prefix="/api/v1")
 
     @router.get("/tasks")
     def list_tasks(query: Annotated[TaskListQuery, Query()]) -> TaskPage:
@@ -109,16 +122,14 @@ def task_router(dataset_root: Path) -> APIRouter:
 
     @router.get("/tasks/{task_id}")
     def task_detail(
-        task_id: Annotated[str, PathParameter(pattern=r"^[0-9a-fA-F]{8}$")],
+        task_id: TaskId,
         request: Request,
     ) -> TaskDetail:
         if request.query_params:
             raise HTTPException(422, "Task detail accepts no query parameters")
         dataset = load_catalog()
         task_id = task_id.lower()
-        if task_id not in dataset.tasks:
-            raise HTTPException(404, "Task not found")
-        task = dataset.tasks[task_id]
+        task = dataset.task(task_id)
         index = dataset.positions[task_id]
         return TaskDetail(
             id=task_id,

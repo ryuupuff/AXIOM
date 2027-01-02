@@ -35,20 +35,24 @@ export type TaskDetail = {
 };
 
 export class TaskApiError extends Error {
-  constructor(readonly status: number) {
+  constructor(readonly status: number, readonly code?: string) {
     super(`Task API request failed (${status})`);
   }
 }
 
 const tasksPath = "/api/v1/tasks";
 
-async function request<T>(path: string, signal: AbortSignal): Promise<T> {
+export async function fetchTaskApi<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(path, {
     headers: { Accept: "application/json" },
     cache: "no-store",
     signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
   });
-  if (!response.ok) throw new TaskApiError(response.status);
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    const code = payload?.detail?.code;
+    throw new TaskApiError(response.status, typeof code === "string" ? code : undefined);
+  }
   return response.json() as Promise<T>;
 }
 
@@ -57,10 +61,10 @@ export function fetchTasks(filters: TaskFilters, signal: AbortSignal): Promise<T
   if (filters.q) query.set("q", filters.q);
   if (filters.minDemonstrations !== null) query.set("min_demonstrations", String(filters.minDemonstrations));
   if (filters.testInputs) query.set("test_inputs", filters.testInputs);
-  return request<TaskPage>(`${tasksPath}?${query}`, signal);
+  return fetchTaskApi<TaskPage>(`${tasksPath}?${query}`, signal);
 }
 
 export function fetchTask(id: string, signal: AbortSignal): Promise<TaskDetail> {
   if (!/^[0-9a-f]{8}$/i.test(id)) throw new TaskApiError(422);
-  return request<TaskDetail>(`${tasksPath}/${encodeURIComponent(id)}`, signal);
+  return fetchTaskApi<TaskDetail>(`${tasksPath}/${encodeURIComponent(id)}`, signal);
 }

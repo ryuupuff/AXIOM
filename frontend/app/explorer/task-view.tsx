@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Minus, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Minus, Plus, ScanLine } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -44,6 +44,9 @@ export function TaskView({ task, taskHref }: { task: TaskDetail; taskHref: (id: 
           <a href="#demonstrations">Demonstrations <span>{task.demonstrations.length}</span></a>
           <a href="#test-inputs">Test inputs <span>{task.test_inputs.length}</span></a>
         </nav>
+        <Link href={`/inspector?task=${task.id}`} className={buttonVariants({ variant: "outline" })}>
+          <ScanLine aria-hidden="true" /> Inspect puzzle
+        </Link>
         <div className={styles.zoom} role="group" aria-label="Grid zoom">
           <Button variant="outline" aria-label="Zoom out" disabled={zoomIndex === 0}
             onClick={() => setZoomIndex(zoomIndex - 1)}><Minus aria-hidden="true" /></Button>

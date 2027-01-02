@@ -1,12 +1,12 @@
 # AXIOM development progress
 
-**Last inspection** - 2027-01-02, local time in India
+**Last inspection** - 2027-01-03, local time in India
 
 **Last verified research milestone** - [3.7, Symbolic Solver Benchmarking and Failure Analysis](#milestone-37--symbolic-solver-benchmarking-and-failure-analysis--2027-01-01)
 
 **Status** — Phases 1–3 are complete. Their benchmark results are preserved.
 Milestone 3.7 closed Phase 3 on 2027-01-01.
-The separate Observatory prototype completed F.2 on 2027-01-02.
+The separate Observatory prototype completed F.3 on 2027-01-03.
 
 ## Verified starting point
 
@@ -856,6 +856,22 @@ under `runs/dsl_search_ablation/`.
   passed. The desktop Explorer and symbolic solver sources were preserved,
   and seven historical benchmark artifacts matched their recorded digests.
 
+## Observatory F.3 - Web-Based Perception Inspector - 2027-01-03
+
+- Added development-only scene, object, relationship, correspondence and
+  export routes. The Inspector reuses the ARC grid and Phase 2 engine for
+  segmentation, overlays, descriptors, verified transforms and hypotheses.
+- Dense task `484b58aa` loaded its two scenes without heavy analysis.
+  Inspecting one of its 841 output objects generated 840 incident
+  relationships, returned a 24-record page, and reused the result for
+  paging. The [API measurements](OBSERVATORY_LOCAL_DEV.md#dense-scene-measurements)
+  record 20 first and repeat trials, response sizes and reproduction commands.
+- All 503 Python tests, the production build, TypeScript checking and both
+  live browser scenarios passed. Browser checks covered 375, 768 and
+  1,440 px layouts, overlays at multiple zoom levels, object selection,
+  verified and heuristic matches, export, and stale responses after
+  settings changes and task navigation.
+
 ## Implementation and experimental status
 
 Grid-level perception, demonstration correspondence, desktop inspection and
@@ -875,7 +891,7 @@ covers future cross-strategy comparisons, cost measurements and calibration.
 
 ## Next milestone
 
-Observatory F.3 and research Phase 4 each require a separate milestone
+Observatory F.4 and research Phase 4 each require a separate milestone
 plan and approval.
 
 ## Future entries

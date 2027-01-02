@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import type { ArcRaster } from "@/lib/api/tasks";
 
@@ -16,18 +16,23 @@ export function ArcGrid({
   zoom = 1,
   fitRows = grid.length,
   fitColumns = grid[0].length,
+  overlay,
+  maxCellRem,
 }: {
   grid: ArcRaster;
   label: string;
   zoom?: number;
   fitRows?: number;
   fitColumns?: number;
+  overlay?: ReactNode;
+  maxCellRem?: number;
 }) {
   const rows = grid.length;
   const columns = grid[0].length;
   const dimensions = `${rows} × ${columns}`;
   const style = {
     "--rows": rows, "--columns": columns, "--fit-rows": fitRows, "--fit-columns": fitColumns, "--zoom": zoom,
+    "--max-cell": maxCellRem === undefined ? undefined : `${maxCellRem}rem`,
   } as CSSProperties;
 
   return (
@@ -43,6 +48,7 @@ export function ArcGrid({
           {grid.flatMap((row, r) => row.map((colour, c) => (
             <span key={r * columns + c} className={styles.cell} style={{ backgroundColor: ARC_PALETTE[colour] }} />
           )))}
+          {overlay}
         </div>
       </div>
     </figure>

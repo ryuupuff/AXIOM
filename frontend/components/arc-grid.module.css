@@ -34,7 +34,8 @@
 }
 
 .raster {
-  --cell: calc(min(1.65rem, 100cqw / var(--fit-columns), 10rem / var(--fit-rows)) * var(--zoom));
+  position: relative;
+  --cell: calc(min(var(--max-cell, 1.65rem), 100cqw / var(--fit-columns), 10rem / var(--fit-rows)) * var(--zoom));
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
